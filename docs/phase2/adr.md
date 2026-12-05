@@ -76,7 +76,7 @@
 * **Ngữ cảnh:** K3s Worker node nằm ở mạng chặn 100% inbound từ Internet (`0.0.0.0/0`), cần đường kết nối an toàn để Ansible cấu hình và quản trị viên debug.
 * **Quyết định đề xuất:** 
   - **Đường quản trị chính (Ansible & SSH):** Sử dụng **SSH ProxyJump qua K3s Server Bastion**. K3s Server mở port 22 SSH cho `my_ip_cidr`; K3s Worker chỉ mở port 22 SSH nội bộ nhận từ Security Group của Server. Cấu hình Ansible dùng `ProxyJump=ubuntu@<SERVER_EIP>` và bật xác thực host key tin cậy (`StrictHostKeyChecking=accept-new`), không tắt host key checking.
-  - **Đường quản trị dự phòng (Out-of-Band):** Gắn `iam_instance_profile = "LabInstanceProfile"` cho cả 3 máy chủ EC2 để kích hoạt AWS Systems Manager (SSM Session Manager) khi cần can thiệp mà không phụ thuộc vào SSH.
+  - **Đường quản trị dự phòng (Out-of-Band):** Cấu hình `iam_instance_profile = "LabInstanceProfile"` trên ba EC2. AWS Systems Manager Session Manager ở trạng thái `NOT VERIFIED` đến khi xác nhận SSM Agent đã đăng ký, kết nối endpoint khả dụng và mở được phiên với quyền Lab thực tế.
   - **Cam kết:** Tuyệt đối không mở port 22 của Worker ra Internet công cộng.
 
 ---
