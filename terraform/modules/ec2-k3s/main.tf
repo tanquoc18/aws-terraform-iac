@@ -25,9 +25,15 @@ resource "aws_instance" "k3s_server" {
   key_name               = var.key_pair_name
   iam_instance_profile   = var.iam_instance_profile
 
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
   root_block_device {
     volume_size           = 20
     volume_type           = "gp3"
+    encrypted             = true
     delete_on_termination = true
     tags = {
       Name    = "${var.project_name}-k3s-server-root"
@@ -66,9 +72,15 @@ resource "aws_instance" "k3s_worker" {
   iam_instance_profile        = var.iam_instance_profile
   associate_public_ip_address = true # Public IP strictly for outbound egress
 
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
   root_block_device {
     volume_size           = 30
     volume_type           = "gp3"
+    encrypted             = true
     delete_on_termination = true
     tags = {
       Name    = "${var.project_name}-k3s-worker-root"

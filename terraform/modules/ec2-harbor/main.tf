@@ -24,9 +24,15 @@ resource "aws_instance" "harbor" {
   key_name               = var.key_pair_name
   iam_instance_profile   = var.iam_instance_profile
 
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
   root_block_device {
     volume_size           = 20
     volume_type           = "gp3"
+    encrypted             = true
     delete_on_termination = true
     tags = {
       Name    = "${var.project_name}-harbor-root"
@@ -53,6 +59,7 @@ resource "aws_ebs_volume" "harbor_data" {
   availability_zone = aws_instance.harbor.availability_zone
   size              = 60
   type              = "gp3"
+  encrypted         = true
   tags = {
     Name    = "${var.project_name}-harbor-data-60gb"
     Project = var.project_name

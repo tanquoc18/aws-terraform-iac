@@ -27,6 +27,7 @@ k3s_node1 ansible_host=10.0.1.y worker_private_ip=10.0.1.y ansible_user=ubuntu a
 * **Zero Placeholder IPs:** Không tồn tại bất kỳ IP tĩnh hay giả lập nào.
 * **Bảo vệ Worker:** Worker không mở cổng SSH ra Internet, mọi kết nối Ansible đều nhảy cầu (Jump) qua máy chủ K3s Server Bastion.
 * **Cấu hình `ansible.cfg`:** Giữ nguyên `host_key_checking = True` (hoặc `StrictHostKeyChecking=accept-new` an toàn) để ngăn chặn tấn công Man-In-The-Middle.
+* **Tên node Kubernetes:** `k3s_master` và `k3s_node1` là alias inventory. Role K3s đặt tên node tương ứng là `k3s-server` và `k3s-worker`.
 
 ---
 
@@ -35,8 +36,8 @@ k3s_node1 ansible_host=10.0.1.y worker_private_ip=10.0.1.y ansible_user=ubuntu a
 1. **Role `common`:**
    - Tắt Swap hoàn toàn (`swapoff -a` có guard kiểm tra và comment fstab).
    - Nạp kernel modules `overlay`, `br_netfilter` cho CNI Flannel.
-   - Kích hoạt sysctl `net.ipv4.ip_forward = 1` và `bridge-nf-call-iptables = 1`.
-   - Cài đặt đầy đủ gói cơ sở: `curl`, `wget`, `htop`, `jq`, `ca-certificates`.
+   - Kích hoạt sysctl `net.ipv4.ip_forward`, `net.bridge.bridge-nf-call-iptables` và `net.bridge.bridge-nf-call-ip6tables` với giá trị `1`.
+   - Cài các gói cơ sở `ca-certificates`, `curl`, `gnupg`, `lsb-release`, `apt-transport-https`, `software-properties-common`, `htop`, `jq`, `tar` và `gzip`.
 2. **Role `docker`:**
    - Cài đặt Docker CE Engine, containerd.io và Docker Compose plugin chính thức từ kho Docker Ubuntu Jammy.
    - Thiết lập `/etc/docker/daemon.json` với log driver `json-file` giới hạn `max-size: 50m`, `max-file: 3` chống tràn ổ cứng EBS.
@@ -63,4 +64,4 @@ ansible-playbook -i inventory/hosts.ini playbooks/01-site.yml
 
 > [!NOTE]
 > **Giới hạn và phạm vi kiểm tra `--check` (dry-run):**
-> Các tác vụ phụ thuộc trạng thái phần cứng runtime động (như truy vấn NVMe sysfs để nhận diện Volume ID của EBS thật hoặc sinh token K3s Server trước khi cài đặt) được cấu hình guard an toàn (`ansible_check_mode`) để không gây lỗi cú pháp hoặc crash playbook trong chế độ dry-run. Để kiểm chứng hội tụ và idempotency đầy đủ, chạy playbook hoàn chỉnh trên các instance sau khi đã `terraform apply`.
+> `--check --diff` mô phỏng các thay đổi tĩnh như fstab, cấu hình module kernel, thư mục cấu hình K3s và mục DNS nội bộ trong `/etc/hosts`. Các bước apt, nạp module và sysctl, Docker, EBS/Harbor, CA, installer, health check, token/kubeconfig K3s và Node Exporter chạy ở chế độ thực thi. Dry-run bỏ qua các bước này để hoạt động trên máy mới chưa có dịch vụ hoặc artifact. Kiểm chứng kết nối, hội tụ và kết quả runtime cần chạy riêng trên hạ tầng đã được duyệt.

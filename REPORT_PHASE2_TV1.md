@@ -3,9 +3,9 @@
 > **Dự án:** Tự động hóa triển khai ứng dụng 2-Tier theo DevSecOps/GitOps trên AWS  
 > **Người thực hiện:** Thành viên 1 — Nguyễn Tấn Quốc (Cloud Infrastructure & Platform Engineer)  
 > **Repository quản lý:** `aws-terraform-iac`  
-> **Ngày lập:** 22/11/2026 (Cập nhật đối chiếu review: 23/11/2026)  
+> **Ngày lập:** 22/11/2026 (Cập nhật V5 ngày 05/12/2026)\
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0  
-> **Trạng thái hiện tại:** **`CODE_IMPLEMENTED_AND_VALIDATED_OFFLINE`** (Mã nguồn đã hoàn tất và kiểm định offline; sẵn sàng trình review Gate 1 để apply trên AWS)  
+> **Trạng thái hiện tại:** **`PARTIAL`** (Đã sửa V5 local và kiểm tra offline. Chờ TV2 review, Plan Gate 1 và kiểm chứng runtime.)
 
 ---
 
@@ -23,23 +23,24 @@ Trong Phase 2, Thành viên 1 phụ trách toàn bộ hạ tầng và nền tả
     + `sg-k3s-worker`: Chặn 100% Inbound Internet, gỡ bỏ toàn bộ dải NodePort mặc định.
     + `sg-rds`: Chỉ mở duy nhất port 5432 từ `sg-k3s-worker`. Server và Harbor bị DROP.
     + `sg-k3s-server` & `sg-harbor`: Port quản trị SSH (22) và K8s API (6443) chỉ mở cho `my_ip_cidr`.
-* **Tài Nguyên EC2 & RDS Thật:**
+* **Cấu hình tài nguyên EC2 & RDS:**
   - **Harbor:** `t3.medium`, 20GB root gp3, ổ đĩa lưu trữ riêng biệt **EBS 60GB gp3**, gắn Elastic IP tĩnh.
   - **K3s Server:** `t3.medium`, 20GB root gp3, gắn Elastic IP tĩnh.
   - **K3s Worker:** `t3.large`, 30GB root gp3, Public IP egress tải image.
-  - **RDS PostgreSQL 16:** `db.t3.micro`, 20GB gp3, `publicly_accessible = false`, DB subnet group 2 AZ, **bắt buộc mã hóa `rds.force_ssl = 1`**.
-  - Toàn bộ máy chủ gắn `LabInstanceProfile` của AWS Academy để quản trị qua SSM.
+  - **RDS PostgreSQL 16:** `db.t3.micro`, 20GB gp3 mã hóa at rest với `storage_encrypted = true`, `publicly_accessible = false`, DB subnet group 2 AZ và bắt buộc TLS với `rds.force_ssl = 1`.
+  - **EC2:** Mã hóa cả ba root EBS và EBS dữ liệu Harbor. Bật IMDS và chỉ cho phép IMDSv2. Các dịch vụ dùng khóa KMS mặc định của Lab.
+  - Ba EC2 khai báo `LabInstanceProfile`. SSM Session Manager vẫn `NOT VERIFIED` theo ADR-07.
   - Xóa 100% mock IP/endpoint; bảo vệ `db_password` và các endpoints bằng `sensitive = true`.
 
 ### 1.2. Nền Tảng Tự Động Hóa OS & Cụm Kubernetes (Ansible)
 * **Dynamic Inventory:** Script `ansible/inventory/generate_inventory.py` sinh file `hosts.ini` từ live Terraform outputs.
 * **SSH ProxyJump Bảo Mật:** Kết nối vào Worker node nhảy cầu qua K3s Server Bastion, **bật xác thực host key an toàn** (`StrictHostKeyChecking=accept-new`), không tắt host key checking.
-* **6 Roles Hoàn Thiện & Hội Tụ (Idempotent):**
+* **Sáu role Ansible:**
   - `common`: Tắt swap vĩnh viễn, nạp kernel modules `overlay`, `br_netfilter` và sysctl cho CNI Flannel.
   - `docker`: Docker CE Engine + Compose plugin, log driver giới hạn 50MB chống tràn ổ cứng.
   - `harbor`: Nhận diện đĩa an toàn bằng Volume ID do Terraform xuất (`identify-nvme-ebs-device`), kiểm tra dung lượng ~60GB và loại trừ root disk trước khi format và mount theo UUID ext4 vào `/data`, sinh cert TLS SAN (`hub.<EIP>.nip.io`), cài đặt Harbor v2.15.5 kèm Trivy Scanner, phân phối Root CA, tách biệt mật khẩu admin và mật khẩu database (`harbor_admin_password`, `harbor_db_password`), không hardcode mật khẩu trong source code.
-  - `k3s-server` & `k3s-agent`: Nâng cấp và ghim phiên bản K3s được hỗ trợ tích cực **`v1.35.10+k3s1`** (hỗ trợ đến 2027), tự động nhận diện interface qua `ansible_default_ipv4.interface`, cấu hình ServiceLB chọn node theo allow-list (chỉ Server node có nhãn `enablelb=true`, Worker hoàn toàn không có nhãn), cấu hình `registries.yaml` tin cậy Root CA của Harbor, bảo vệ kubeconfig với mode `0600` và bảo mật token (`no_log: true`).
-  - `monitoring-agent`: Cài đặt Node Exporter trên port 9100.
+  - `k3s-server` & `k3s-agent`: Ghim K3s **`v1.35.10+k3s1`**, đặt tên node `k3s-server` và `k3s-worker`, cấu hình ServiceLB chọn Server qua `enablelb=true` và đặt nhãn `devops-2tier.local/role=worker` cho workload. Cả hai node sử dụng Harbor Root CA trong `registries.yaml`. Kubeconfig và token được bảo vệ trong log Ansible.
+  - `monitoring-agent`: Cài đặt hoặc nâng cấp Node Exporter `1.13.1` sau khi đối chiếu SHA-256 của Linux amd64 release asset. Service tiếp tục lắng nghe cổng 9100.
 * **Dependencies Collections:** Bổ sung `ansible/requirements.yml` ghim collections `ansible.posix` và `community.general`.
 
 ---
@@ -88,3 +89,54 @@ aws-terraform-iac/
 1. **Gate 1:** Trình Thành viên 2 bản `terraform plan` để hai bên cùng đối chiếu, xác nhận chi phí và cấp phép chạy `terraform apply`.
 2. **Platform Deployment:** Chạy Ansible playbooks trên hạ tầng AWS thực tế để thiết lập Harbor HTTPS và K3s Cluster.
 3. **App Deployment & Gate 2:** Thành viên 2 triển khai Migration Job và FastAPI lên Worker, cùng đối chiếu thực tế các tiêu chí A01–A15 để chuyển trạng thái sang `PASS` với log runtime đầy đủ.
+
+## 4. Review V5
+
+### Files changed
+
+| Worktree | Files | Thay đổi |
+|---|---|---|
+| TV1 Implementation (`648676f` + bản sửa local) | `ansible/roles/{common,docker,harbor,k3s-server,k3s-agent,monitoring-agent}/tasks/main.yml` | Guard check mode cho các tác vụ runtime, tên và label K3s, Node Exporter có xác minh SHA-256 |
+| TV1 Implementation | `terraform/modules/{ec2-harbor,ec2-k3s,rds}/main.tf` | IMDSv2 và mã hóa lưu trữ |
+| TV1 Implementation | `docs/phase2/{04-resources,05-plan-and-apply,06-ansible,08-k3s,10-acceptance,adr}.md`, `REPORT_PHASE2_TV1.md` | Đồng bộ cấu hình và cập nhật bằng chứng, trạng thái Gate 1/Gate 2 |
+| TV1 Gate 0 (`2d7b0e6` + bản sửa local) | `docs/phase2/adr.md` | Đồng bộ ADR-07 giữa hai nhánh |
+| TV2 Phase 2 (worktree detached từ `4f8ac10`) | `deploy/phase2/{README.md,render.py,tests/test_render.py}` | Renderer mặc định tạo cùng `nodeSelector` cho Job và Deployment. Giữ tùy chọn truyền label đã xác nhận. |
+| Workspace | `HANDOVER_FOR_CODEX.md` | Cập nhật tên và label Worker trong thông tin bàn giao |
+
+### Các mục V5 đã sửa
+
+- Worker đăng ký với `devops-2tier.local/role=worker`. NodeRestriction giữ nguyên. Manifest mẫu của TV1, Migration Job và Deployment do TV2 render đều dùng selector này.
+- `--check --diff` bỏ qua apt và các thao tác kernel/sysctl phụ thuộc runtime, Docker, mount EBS và toàn bộ provisioning Harbor, phân phối CA và cấu hình registry phụ thuộc CA, cài K3s, chờ/đọc token, xuất kubeconfig và cài Node Exporter. Kiểm tra swap chỉ đọc. Các tác vụ cấu hình tĩnh vẫn được mô phỏng.
+- Node Exporter `1.13.1` được xác minh trước khi giải nén. Role phát hiện bản cũ để nâng cấp binary và restart service khi binary đổi. Systemd unit và SG 9100 giữ nguyên. [Release asset Linux amd64](https://github.com/prometheus/node_exporter/releases/expanded_assets/v1.13.1)
+- Ba EC2 yêu cầu IMDSv2. Ba root EBS, EBS dữ liệu Harbor và RDS storage có mã hóa at rest. Cấu hình dùng khóa mặc định và không tạo KMS key.
+- ADR-07 ghi SSM `NOT VERIFIED`. Bảng Gate 1 để trống kết quả đến khi có Plan. A15 ghi dự toán chi phí (projected cost). Danh sách gói trong P2-06 khớp common role.
+
+### Kiểm thử thực tế ngày 05/12/2026
+
+| Lệnh hoặc kiểm tra | Kết quả thực tế |
+|---|---|
+| `python -B -m unittest discover -s aws-terraform-iac/ansible/inventory -v` | `Ran 3 tests`, `OK` |
+| `python -B -m pytest deploy/phase2/tests/test_render.py -p no:cacheprovider -q` tại worktree TV2 | `40 passed in 5.11s` với Pytest 8.4.2 |
+| PyYAML và đối chiếu nguồn | Parse 8 file Ansible và 5 object Kubernetes render từ 3 file. Job, Deployment và Pod mẫu có cùng selector. Các output Terraform khớp inventory generator. Hai tên node, mười package và bốn tài liệu Gate 0 khớp. |
+| `bash -n` | Sáu đoạn pass, gồm năm shell task Ansible và một EC2 `user_data` |
+| `terraform fmt -check -recursive` và `terraform validate -no-color` | Cả `bootstrap/` và `terraform/` exit 0. Validate trả về `Success! The configuration is valid.` |
+| `ansible-playbook -i <inventory-fixture> playbooks/01-site.yml --syntax-check` | Exit 0 trên Ubuntu WSL với `ansible.posix 1.5.4` và `community.general 9.5.1` |
+| `ansible-playbook -i <inventory-fixture> playbooks/01-site.yml --check --diff -f 1` | Exit 0 trên ba host alias kết nối local WSL. Cả mười artifact kiểm tra đều vắng mặt trước và sau. Các task CA, installer, health check, token và kubeconfig đều báo `skipping`. |
+| Tải Node Exporter và chạy `Get-FileHash -Algorithm SHA256` | Khớp release asset `5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477` |
+
+TV1 chạy lại trên máy local và xác nhận `git diff --check` exit 0, Terraform valid ở cả hai thư mục, 3 test inventory pass, Ansible syntax-check và dry-run pass, 40 test renderer pass trong 3,97 giây. Job và Deployment render cùng selector `devops-2tier.local/role=worker`.
+
+Output recap từ check mode. `changed` là số thay đổi Ansible dự kiến trong mô phỏng.
+
+```text
+harbor_fixture : ok=5  changed=1  unreachable=0  failed=0  skipped=51
+server_fixture : ok=7  changed=3  unreachable=0  failed=0  skipped=20
+worker_fixture : ok=7  changed=3  unreachable=0  failed=0  skipped=15
+```
+
+### Chưa kiểm chứng và blocker còn lại
+
+- **Gate 1:** Chưa có Plan với quyền Lab và backend thật. Cần đối chiếu các hành động thay thế nếu hạ tầng đang tồn tại và xác nhận IAM, SSM, khóa mặc định và ngân sách trong phiên Lab được duyệt.
+- **Gate 2:** Chưa kiểm chứng cài/nâng cấp Node Exporter, hội tụ Ansible, Harbor TLS và push/pull, mount sau reboot, K3s node registration/scheduling, RDS migration, workload hoặc chi phí thực tế. Nếu cụm đã cài từ cấu hình cũ, cần đối chiếu tên và label thực tế trước khi render workload.
+- **Phối hợp TV2:** Bản sửa renderer ở worktree local TV2. Cần TV2 review và tiếp nhận trước khi dùng làm bản phát hành workload.
+- Kiểm thử V5 chạy local. Chưa thực hiện apply, destroy, thay đổi tài nguyên AWS, triển khai Harbor/K3s hoặc migration RDS.

@@ -6,6 +6,7 @@
   ansible.builtin.apt:
     update_cache: yes
     cache_valid_time: 3600
+  when: not ansible_check_mode
 
 - name: Install prerequisite base packages
   ansible.builtin.apt:
@@ -21,15 +22,19 @@
       - tar
       - gzip
     state: present
+  when: not ansible_check_mode
 
 - name: Check if swap is currently active
   ansible.builtin.command: swapon --show
   register: swap_status
   changed_when: false
+  check_mode: false
 
 - name: Disable swap immediately if active
   ansible.builtin.command: swapoff -a
-  when: swap_status.stdout != ""
+  when:
+    - not ansible_check_mode
+    - swap_status.stdout != ""
 
 - name: Remove swap entry from /etc/fstab to persist across reboots
   ansible.builtin.replace:
@@ -49,11 +54,13 @@
   community.general.modprobe:
     name: overlay
     state: present
+  when: not ansible_check_mode
 
 - name: Load br_netfilter kernel module
   community.general.modprobe:
     name: br_netfilter
     state: present
+  when: not ansible_check_mode
 
 - name: Apply sysctl parameters for Kubernetes networking
   ansible.posix.sysctl:
@@ -66,3 +73,4 @@
     - { name: 'net.ipv4.ip_forward', value: '1' }
     - { name: 'net.bridge.bridge-nf-call-iptables', value: '1' }
     - { name: 'net.bridge.bridge-nf-call-ip6tables', value: '1' }
+  when: not ansible_check_mode

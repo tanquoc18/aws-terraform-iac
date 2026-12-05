@@ -4,7 +4,7 @@
 > **Thực hiện:** Thành viên 1 (Cloud Infrastructure & Platform Engineer)  
 > **Ngày lập:** 22/11/2026  
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0, Work Package P2-04  
-> **Trạng thái kiểm định:** `PASS` (Đã thay thế 100% skeleton bằng tài nguyên thật, validate đạt chuẩn)  
+> **Trạng thái kiểm định:** `CODE_VALIDATED_OFFLINE` (Terraform validate đạt. Tài nguyên AWS chờ kiểm chứng.)
 
 ---
 
@@ -16,7 +16,7 @@
 - **Ổ đĩa hệ thống:** 20GB gp3 (`aws_instance.harbor.root_block_device`).
 - **Ổ đĩa dữ liệu chuyên dụng:** **60GB EBS gp3** riêng biệt (`aws_ebs_volume.harbor_data`) gắn tại `/dev/xvdf` để lưu trữ dữ liệu Docker images và database của Harbor.
 - **Địa chỉ IP:** Elastic IP tĩnh (`aws_eip.harbor`) được gắn trực tiếp qua `aws_eip_association`.
-- **IAM Instance Profile:** Gắn `LabInstanceProfile` (đã xác thực tồn tại ở Gate 0) để sẵn sàng kết nối qua AWS SSM.
+- **IAM Instance Profile:** Terraform khai báo `LabInstanceProfile`. Kết nối AWS SSM ở trạng thái `NOT VERIFIED` theo ADR-07.
 
 ### 1.2. Module K3s Cluster (`modules/ec2-k3s`)
 - **AMI:** Ubuntu 22.04 LTS amd64.
@@ -41,6 +41,12 @@
   + `vpc_security_group_ids = [module.security.sg_rds_id]` (Chỉ chấp nhận duy nhất port 5432 từ K3s Worker).
 - **Parameter Group:** `postgres16` với cấu hình an toàn cho môi trường lab.
 - **Thiết lập an toàn:** `skip_final_snapshot = true` và `deletion_protection = false` cho phép dọn dẹp sạch sẽ sau khi kết thúc phiên lab.
+
+### 1.4. Mã hóa lưu trữ và IMDSv2
+
+- Ba EC2 yêu cầu IMDSv2 (`http_tokens = "required"`). Ba root EBS và EBS dữ liệu Harbor có `encrypted = true`.
+- RDS có `storage_encrypted = true`. EBS và RDS dùng khóa mặc định của dịch vụ theo cấu hình tài khoản Lab. Terraform không khai báo tài nguyên KMS key mới.
+- Nếu tài nguyên đã được tạo từ cấu hình cũ, kiểm tra các hành động thay thế và phương án bảo toàn dữ liệu trên Plan Gate 1.
 
 ---
 

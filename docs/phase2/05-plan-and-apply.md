@@ -22,29 +22,32 @@
 
 ---
 
-## 2. Bảng Rà Soát Chi Tiết `terraform plan` (Dành cho TV1 và TV2 Review)
+## 2. Tiêu chí review `terraform plan` (Dành cho TV1 và TV2)
 
 > [!IMPORTANT]
 > **Cam kết an toàn Gate 1:** Không chạy `terraform apply` cho đến khi toàn bộ các tiêu chí trong bảng dưới đây được cả 2 thành viên đối chiếu và ký nhận `APPROVED`.
 
-| Tiêu chí kỹ thuật | Chi tiết kiểm chứng trong Plan | Kết quả đối chiếu | TV2 Review |
+Chưa có Plan thực tế. Sau khi chạy `terraform plan` trong phiên Lab đã duyệt, lưu output đã che dữ liệu nhạy cảm và điền kết quả từ Plan, gồm cả hành động thay thế tài nguyên nếu có.
+
+| Tiêu chí kỹ thuật | Cấu hình cần đối chiếu | Kết quả từ Plan | TV2 Review |
 |---|---|---|---|
-| **Tổng số tài nguyên tạo mới** | Thêm mới ~25-28 resources, 0 thay đổi, 0 hủy | Chờ đối chiếu `plan` | `[ ]` |
-| **VPC & Subnets** | CIDR `10.0.0.0/16`, 2 Public + 2 Private DB subnets | Khớp design P2-03 | `[ ]` |
-| **Phân bổ AZ** | Đúng 2 AZ đã chốt: `us-east-1a` và `us-east-1b` | Khớp Gate 0 preflight | `[ ]` |
-| **Không dùng NAT Gateway** | Không có tài nguyên `aws_nat_gateway` phát sinh phí | Khớp ngân sách | `[ ]` |
-| **EC2 Harbor** | `t3.medium`, 20GB root gp3, EIP gắn kèm | Đúng cấu hình | `[ ]` |
-| **Harbor Dedicated EBS** | **60GB gp3** (`aws_ebs_volume.harbor_data`) gắn `/dev/xvdf` | Đủ dung lượng Docker | `[ ]` |
-| **EC2 K3s Server** | `t3.medium`, 20GB root gp3, EIP gắn kèm | Đúng cấu hình | `[ ]` |
-| **EC2 K3s Worker** | `t3.large`, 30GB root gp3, Public IP egress | Đủ tài nguyên K8s | `[ ]` |
-| **IAM Instance Profile** | Gắn `LabInstanceProfile` có sẵn cho cả 3 EC2 | Tránh lỗi AccessDenied | `[ ]` |
-| **RDS PostgreSQL 16** | `db.t3.micro`, 20GB gp3, PG `16.9` | Đúng bản đã check | `[ ]` |
-| **RDS Private Isolation** | **`publicly_accessible = false`** | An toàn dữ liệu | `[ ]` |
-| **RDS DB Subnet Group** | Bao phủ 2 AZ (`us-east-1a` và `us-east-1b`) | Đúng chuẩn AWS RDS | `[ ]` |
-| **Worker Inbound** | **100% chặn `0.0.0.0/0`**, xóa full NodePort | Đúng matrix §2.2 | `[ ]` |
-| **RDS Inbound Chaining** | **CHỈ MỞ 5432 TỪ `sg-k3s-worker`** | Đúng chuẩn 2-Tier | `[ ]` |
-| **Admin Access (SSH/API)** | Port 22 và Port 6443 chỉ mở cho `my_ip_cidr` | Không expose Internet | `[ ]` |
-| **Bảo mật Secrets** | `db_password` và các endpoints là `sensitive` | Không lộ plaintext | `[ ]` |
+| **Hành động Terraform** | Ghi số lượng add/change/destroy và các hành động replace từ Plan thực tế | `TBD` | `[ ]` |
+| **VPC & Subnets** | CIDR `10.0.0.0/16`, 2 Public + 2 Private DB subnets | `TBD` | `[ ]` |
+| **Phân bổ AZ** | `us-east-1a` và `us-east-1b` | `TBD` | `[ ]` |
+| **NAT Gateway** | Không có tài nguyên `aws_nat_gateway` | `TBD` | `[ ]` |
+| **EC2 Harbor** | `t3.medium`, 20GB root gp3, EIP gắn kèm | `TBD` | `[ ]` |
+| **Harbor Dedicated EBS** | **60GB gp3** (`aws_ebs_volume.harbor_data`), `encrypted = true`, gắn `/dev/xvdf` | `TBD` | `[ ]` |
+| **EC2 K3s Server** | `t3.medium`, 20GB root gp3, EIP gắn kèm | `TBD` | `[ ]` |
+| **EC2 K3s Worker** | `t3.large`, 30GB root gp3, Public IP egress | `TBD` | `[ ]` |
+| **EC2 hardening** | Cả ba EC2 có root EBS mã hóa và `http_tokens = "required"` | `TBD` | `[ ]` |
+| **IAM Instance Profile** | Cấu hình `LabInstanceProfile` trên cả ba EC2. Kết nối SSM cần kiểm chứng riêng theo ADR-07. | `TBD` | `[ ]` |
+| **RDS PostgreSQL 16** | `db.t3.micro`, 20GB gp3, PG `16.9`, `storage_encrypted = true` | `TBD` | `[ ]` |
+| **RDS Private Isolation** | **`publicly_accessible = false`** | `TBD` | `[ ]` |
+| **RDS DB Subnet Group** | Bao phủ 2 AZ (`us-east-1a` và `us-east-1b`) | `TBD` | `[ ]` |
+| **Worker Inbound** | Không có ingress từ `0.0.0.0/0` và không mở dải NodePort | `TBD` | `[ ]` |
+| **RDS Inbound Chaining** | Port 5432 chỉ mở cho `sg-k3s-worker` | `TBD` | `[ ]` |
+| **Admin Access (SSH/API)** | Kết nối quản trị từ Internet qua port 22/6443 giới hạn theo `my_ip_cidr` | `TBD` | `[ ]` |
+| **Bảo mật Secrets** | `db_password` và các endpoints là `sensitive` | `TBD` | `[ ]` |
 
 ---
 
@@ -70,13 +73,13 @@
 
 ```powershell
 # 1. Kiểm tra 3 EC2 Instances đang ở trạng thái 'running'
-aws ec2 describe-instances --filters "Name=tag:Project,Values=devops-2tier" "Name=instance-state-name,Values=running" --query "Reservations[*].Instances[*].{ID:InstanceId,Type:InstanceType,Role:Tags[?Key=='Role'].Value|[0],PublicIP:PublicIpAddress,PrivateIP:PrivateIpAddress,State:State.Name}" --output table
+aws ec2 describe-instances --filters "Name=tag:Project,Values=devops-2tier" "Name=instance-state-name,Values=running" --query "Reservations[*].Instances[*].{ID:InstanceId,Type:InstanceType,Role:Tags[?Key=='Role'].Value|[0],PublicIP:PublicIpAddress,PrivateIP:PrivateIpAddress,State:State.Name,MetadataTokens:MetadataOptions.HttpTokens}" --output table
 
-# 2. Kiểm tra EBS 60GB đã gắn vào EC2 Harbor
-aws ec2 describe-volumes --filters "Name=tag:Name,Values=*harbor-data-60gb*" --query "Volumes[*].{VolumeId:VolumeId,Size:Size,Type:VolumeType,State:State,InstanceId:Attachments[0].InstanceId}" --output table
+# 2. Kiểm tra mã hóa các root EBS và EBS 60GB đã gắn vào EC2 Harbor
+aws ec2 describe-volumes --filters "Name=tag:Project,Values=devops-2tier" --query "Volumes[*].{VolumeId:VolumeId,Size:Size,Type:VolumeType,State:State,Encrypted:Encrypted,InstanceId:Attachments[0].InstanceId}" --output table
 
 # 3. Kiểm tra RDS Instance available và KHÔNG public
-aws rds describe-db-instances --db-instance-identifier devops-2tier-rds --query "DBInstances[*].{DBId:DBInstanceIdentifier,Class:DBInstanceClass,Engine:Engine,Version:EngineVersion,Status:DBInstanceStatus,PubliclyAccessible:PubliclyAccessible,Endpoint:Endpoint.Address}" --output table
+aws rds describe-db-instances --db-instance-identifier devops-2tier-rds --query "DBInstances[*].{DBId:DBInstanceIdentifier,Class:DBInstanceClass,Engine:Engine,Version:EngineVersion,Status:DBInstanceStatus,PubliclyAccessible:PubliclyAccessible,StorageEncrypted:StorageEncrypted,Endpoint:Endpoint.Address}" --output table
 
 # 4. Kiểm tra 2 Elastic IPs đã gắn thành công
 aws ec2 describe-addresses --filters "Name=tag:Project,Values=devops-2tier" --query "Addresses[*].{PublicIp:PublicIp,AllocationId:AllocationId,InstanceId:InstanceId}" --output table
