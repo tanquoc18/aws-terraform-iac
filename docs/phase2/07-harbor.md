@@ -19,6 +19,8 @@
 
 ## 2. Chiến Lược Chứng Chỉ TLS & Root CA Trust
 
+Role cài mới Harbor `v2.15.5` bằng online installer và đối chiếu SHA-256 từ [Harbor Release Assets](https://github.com/goharbor/harbor/releases/expanded_assets/v2.15.5) trước khi giải nén. Với máy đã chạy Harbor phiên bản khác, thực hiện quy trình nâng cấp Harbor riêng.
+
 > [!IMPORTANT]
 > **Tuân thủ DevSecOps:** Tuyệt đối không sử dụng cờ `--insecure-registry` hoặc cờ `-k / --insecure` để bỏ qua kiểm tra chứng chỉ. Mọi giao tiếp registry bắt buộc phải xác thực TLS hợp lệ qua Root CA.
 
@@ -41,6 +43,8 @@
 ---
 
 ## 3. Các Lệnh Kiểm Chứng Harbor Registry
+
+Sau khi reboot EC2 Harbor ở Gate 2, chạy `findmnt --mountpoint /data -o SOURCE,FSTYPE,TARGET` và đối chiếu mục `/data` trong `/etc/fstab` với UUID ext4 của EBS đã xác minh. Sau đó kiểm tra lại HTTPS và push/pull theo các bước dưới đây.
 
 1. **Kiểm tra trạng thái Service & Containers:**
    ```bash
