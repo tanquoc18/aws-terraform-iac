@@ -11,5 +11,5 @@ key_pair_name        = "vockey"     # Default key pair in AWS Academy
 iam_instance_profile = "LabInstanceProfile"
 db_instance_class    = "db.t3.micro"
 db_username          = "appuser"
-db_name              = "appdb"
+db_name              = "songs_db"
 db_password          = "CHANGE_ME_STRONG_PASSWORD_123!"

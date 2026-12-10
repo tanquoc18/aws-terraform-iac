@@ -40,13 +40,13 @@ output "k3s_worker_private_ip" {
 }
 
 output "rds_endpoint" {
-  description = "RDS connection endpoint host:port - injected into K8s ConfigMap"
+  description = "RDS connection endpoint (host:port)"
   value       = module.rds.db_endpoint
   sensitive   = true
 }
 
 output "rds_address" {
-  description = "RDS hostname address - injected into DB_HOST"
+  description = "RDS DNS hostname for TLS-verified database connections"
   value       = module.rds.db_address
   sensitive   = true
 }
@@ -54,6 +54,11 @@ output "rds_address" {
 output "rds_port" {
   description = "RDS database port"
   value       = module.rds.db_port
+}
+
+output "rds_db_name" {
+  description = "Initial database name reported by the RDS DB instance"
+  value       = module.rds.db_name
 }
 
 output "sg_ids" {

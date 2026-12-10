@@ -2,22 +2,56 @@
 # Role: k3s-server
 # Automated deployment of K3s Control Plane Server with Harbor CA trust & ServiceLB restriction
 
+- name: Check if K3s Server is already installed
+  ansible.builtin.stat:
+    path: /etc/systemd/system/k3s.service
+  register: k3s_service_file
+
+- name: Check version drift on the installed K3s Server
+  ansible.builtin.import_tasks: "{{ role_path }}/../../tasks/k3s-version.yml"
+  when: k3s_service_file.stat.exists
+
 - name: Ensure /etc/rancher/k3s directory exists
   ansible.builtin.file:
     path: /etc/rancher/k3s
     state: directory
     mode: '0755'
+  when: not k3s_service_file.stat.exists or (k3s_allow_existing_config_update | default(false) | bool)
 
 - name: Add Harbor private IP mapping to /etc/hosts for private VPC pull
   ansible.builtin.lineinfile:
     path: /etc/hosts
     line: "{{ harbor_private_ip }} {{ harbor_hostname }}"
     state: present
-  when: harbor_private_ip is defined
+  when:
+    - harbor_private_ip is defined
+    - not k3s_service_file.stat.exists or (k3s_allow_existing_config_update | default(false) | bool)
 
-- name: Configure Harbor trust and provision k3s-server (skip in check mode)
-  when: not ansible_check_mode
+- name: Report that existing K3s Server configuration is deferred
+  ansible.builtin.debug:
+    msg: "Existing K3s Server left untouched. Approve a maintenance window before enabling k3s_allow_existing_config_update on this host."
+  when:
+    - not ansible_check_mode
+    - k3s_service_file.stat.exists
+    - not (k3s_allow_existing_config_update | default(false) | bool)
+
+- name: Configure a new K3s Server or maintain an approved existing Server
+  when:
+    - not ansible_check_mode
+    - not k3s_service_file.stat.exists or (k3s_allow_existing_config_update | default(false) | bool)
   block:
+  - name: Check for residual K3s Server data when the service is absent
+    ansible.builtin.stat:
+      path: /var/lib/rancher/k3s/server
+    register: k3s_server_data
+    when: not k3s_service_file.stat.exists
+
+  - name: Require recovery review before installing over existing Server data
+    ansible.builtin.assert:
+      that: not k3s_server_data.stat.exists
+      fail_msg: "K3s Server data remains without its service unit. Follow the K3s recovery runbook before installing."
+    when: not k3s_service_file.stat.exists
+
   - name: Distribute Harbor Root CA to system trust store
     ansible.builtin.copy:
       src: /tmp/harbor_ca.crt
@@ -34,6 +68,7 @@
       src: /tmp/harbor_ca.crt
       dest: /etc/rancher/k3s/harbor-ca.crt
       mode: '0644'
+    register: k3s_registry_ca
 
   - name: Configure /etc/rancher/k3s/registries.yaml for private Harbor trust
     ansible.builtin.copy:
@@ -48,70 +83,81 @@
             tls:
               ca_file: "/etc/rancher/k3s/harbor-ca.crt"
       mode: '0644'
+    register: k3s_registry_config
 
-  - name: Check if K3s server service is already installed
-    ansible.builtin.stat:
-      path: /etc/systemd/system/k3s.service
-    register: k3s_service_file
+  - name: Create K3s Server configuration directories
+    ansible.builtin.file:
+      path: "{{ item }}"
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+    loop:
+      - /etc/rancher/k3s/config.yaml.d
+      - /etc/systemd/system/k3s.service.d
 
-  - name: Install K3s Control Plane Server
+  - name: Render K3s Server settings
+    ansible.builtin.template:
+      src: config.yaml.j2
+      dest: /etc/rancher/k3s/config.yaml.d/50-devops-platform.yaml
+      owner: root
+      group: root
+      mode: '0644'
+    register: k3s_server_config
+
+  - name: Make the Server service load settings from K3s configuration
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/k3s.service.d/50-devops-platform.conf
+      content: |
+        [Service]
+        ExecStart=
+        ExecStart=/usr/local/bin/k3s server --config /etc/rancher/k3s/config.yaml
+      owner: root
+      group: root
+      mode: '0644'
+    register: k3s_server_unit
+
+  - name: Install K3s Control Plane Server without starting it
     ansible.builtin.shell: |
-      curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version | default('v1.35.10+k3s1') }}" \
-      INSTALL_K3S_EXEC="server --tls-san {{ ansible_host }} --tls-san {{ server_private_ip }} --node-name k3s-server --node-ip {{ server_private_ip }} --flannel-iface {{ ansible_default_ipv4.interface }} --node-label svccontroller.k3s.cattle.io/enablelb=true --write-kubeconfig-mode 600" sh -
+      set -o pipefail
+      curl -fsSL https://get.k3s.io | sh -s - server
+    args:
+      executable: /bin/bash
+    environment:
+      INSTALL_K3S_VERSION: "{{ k3s_version | default('v1.35.10+k3s1') }}"
+      INSTALL_K3S_SKIP_START: 'true'
     when: not k3s_service_file.stat.exists
 
-  - name: Wait for K3s service to be active
+  - name: Start K3s Server or restart it when managed settings change
     ansible.builtin.systemd:
       name: k3s
-      state: started
+      daemon_reload: "{{ not k3s_service_file.stat.exists or k3s_server_unit.changed }}"
+      state: >-
+        {{ 'restarted' if k3s_service_file.stat.exists and
+           (k3s_server_config.changed or k3s_server_unit.changed or
+            k3s_registry_config.changed or k3s_registry_ca.changed)
+           else 'started' }}
       enabled: yes
 
-  - name: Wait for node-token to be generated
+  - name: Wait for the K3s agent join token
     ansible.builtin.wait_for:
-      path: /var/lib/rancher/k3s/server/node-token
+      path: /var/lib/rancher/k3s/server/agent-token
       timeout: 60
 
-  - name: Read K3s node join token
+  - name: Read the K3s admin kubeconfig
     ansible.builtin.slurp:
-      src: /var/lib/rancher/k3s/server/node-token
-    register: node_token_b64
-    no_log: true
-
-  - name: Set k3s_node_token fact for cluster worker nodes
-    ansible.builtin.set_fact:
-      k3s_node_token: "{{ node_token_b64.content | b64decode | trim }}"
-    no_log: true
-
-  - name: Save K3s token to local control machine with restricted permissions
-    ansible.builtin.copy:
-      content: "{{ k3s_node_token }}"
-      dest: /tmp/k3s_node_token
-      mode: '0600'
-    delegate_to: localhost
-    become: false
-    no_log: true
-    diff: false
-
-  - name: Fetch kubeconfig to local control machine with restricted permissions
-    ansible.builtin.fetch:
       src: /etc/rancher/k3s/k3s.yaml
-      dest: /tmp/kubeconfig
-      flat: yes
+    register: k3s_admin_kubeconfig
     no_log: true
 
-  - name: Ensure local kubeconfig has secure file permissions (0600)
-    ansible.builtin.file:
-      path: /tmp/kubeconfig
+  - name: Save the admin kubeconfig with the Server Elastic IP and mode 0600
+    ansible.builtin.copy:
+      content: >-
+        {{ k3s_admin_kubeconfig.content | b64decode |
+           replace('https://127.0.0.1:6443', 'https://' ~ hostvars[inventory_hostname].ansible_host ~ ':6443') }}
+      dest: /tmp/kubeconfig
       mode: '0600'
     delegate_to: localhost
     become: false
-
-  - name: Replace 127.0.0.1 with Server Elastic IP in local kubeconfig
-    ansible.builtin.replace:
-      path: /tmp/kubeconfig
-      regexp: 'https://127\.0\.0\.1:6443'
-      replace: "https://{{ ansible_host }}:6443"
     no_log: true
     diff: false
-    delegate_to: localhost
-    become: false

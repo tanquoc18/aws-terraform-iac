@@ -3,9 +3,9 @@
 > **Dự án:** Tự động hóa triển khai ứng dụng 2-Tier theo DevSecOps/GitOps trên AWS  
 > **Người thực hiện:** Thành viên 1 — Nguyễn Tấn Quốc (Cloud Infrastructure & Platform Engineer)  
 > **Repository quản lý:** `aws-terraform-iac`  
-> **Ngày lập:** 22/11/2026 (Cập nhật V5 ngày 05/12/2026)\
+> **Ngày lập:** 22/11/2026 (Cập nhật RDS và K3s ngày 06/12/2026)\
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0  
-> **Trạng thái hiện tại:** **`PARTIAL`** (Đã sửa V5 local và kiểm tra offline. Chờ TV2 review, Plan Gate 1 và kiểm chứng runtime.)
+> **Trạng thái hiện tại:** **`PARTIAL`** (Đã xử lý checklist V6 của TV1 và xác minh offline. Chờ review trước V7 và kiểm chứng AWS runtime.)
 
 ---
 
@@ -27,7 +27,7 @@ Trong Phase 2, Thành viên 1 phụ trách toàn bộ hạ tầng và nền tả
   - **Harbor:** `t3.medium`, 20GB root gp3, ổ đĩa lưu trữ riêng biệt **EBS 60GB gp3**, gắn Elastic IP tĩnh.
   - **K3s Server:** `t3.medium`, 20GB root gp3, gắn Elastic IP tĩnh.
   - **K3s Worker:** `t3.large`, 30GB root gp3, Public IP egress tải image.
-  - **RDS PostgreSQL 16:** `db.t3.micro`, 20GB gp3 mã hóa at rest với `storage_encrypted = true`, `publicly_accessible = false`, DB subnet group 2 AZ và bắt buộc TLS với `rds.force_ssl = 1`.
+  - **RDS PostgreSQL 16:** `db.t3.micro`, 20GB gp3 mã hóa at rest với `storage_encrypted = true`, `publicly_accessible = false`, DB subnet group 2 AZ và bắt buộc TLS với `rds.force_ssl = 1`. Database production và mặc định cho lần tạo mới là `songs_db`.
   - **EC2:** Mã hóa cả ba root EBS và EBS dữ liệu Harbor. Bật IMDS và chỉ cho phép IMDSv2. Các dịch vụ dùng khóa KMS mặc định của Lab.
   - Ba EC2 khai báo `LabInstanceProfile`. SSM Session Manager vẫn `NOT VERIFIED` theo ADR-07.
   - Xóa 100% mock IP/endpoint; bảo vệ `db_password` và các endpoints bằng `sensitive = true`.
@@ -140,3 +140,49 @@ worker_fixture : ok=7  changed=3  unreachable=0  failed=0  skipped=15
 - **Gate 2:** Chưa kiểm chứng cài/nâng cấp Node Exporter, hội tụ Ansible, Harbor TLS và push/pull, mount sau reboot, K3s node registration/scheduling, RDS migration, workload hoặc chi phí thực tế. Nếu cụm đã cài từ cấu hình cũ, cần đối chiếu tên và label thực tế trước khi render workload.
 - **Phối hợp TV2:** Bản sửa renderer ở worktree local TV2. Cần TV2 review và tiếp nhận trước khi dùng làm bản phát hành workload.
 - Kiểm thử V5 chạy local. Chưa thực hiện apply, destroy, thay đổi tài nguyên AWS, triển khai Harbor/K3s hoặc migration RDS.
+
+## 5. Hoàn tất chỉnh sửa TV1 V6 và chuẩn bị review V7
+
+**Ngày kiểm tra** 06/12/2026 · **Nhánh** `feature/phase2-iac-implementation` · **Git HEAD** `9cae443d065859e31dc750144211063536911954`. Các thay đổi dưới đây ở working tree local.
+
+### Files changed
+
+| Files | Nội dung |
+| --- | --- |
+| `terraform/variables.tf`, `terraform/modules/rds/variables.tf`, `terraform/terraform.tfvars.example` | Mặc định `songs_db` áp dụng cho RDS tạo mới |
+| `terraform/outputs.tf`, `terraform/modules/rds/outputs.tf` | Root export `rds_db_name` từ database khởi tạo do RDS báo |
+| `ansible/roles/{k3s-server,k3s-agent}/tasks/main.yml` và `templates/config.yaml.j2` của hai role | YAML quản lý IP, TLS, tên node và label. Bảo trì node hiện hữu cần opt-in. Node mất unit mà còn dữ liệu dừng để phục hồi. Worker dùng join token file `0600`. |
+| `ansible/inventory/hosts.ini.tpl` | Đồng bộ inventory template với generator, gồm Worker private IP, ProxyJump qua Server và xác thực host key |
+| `docs/phase2/{04-resources,05-plan-and-apply,06-ansible,08-k3s,09-rds-connection-handover,10-acceptance}.md` | Đồng bộ contract, output, cấu hình K3s và điều kiện xác minh |
+| `docs/phase2/cost-budget.md`, `docs/phase2/runbook.md` | Tính kịch bản RDS tự bật sau 168 giờ, theo dõi chi phí và hướng dẫn bảo trì/migration |
+| `docs/phase2/07-harbor.md`, `REPORT_PHASE2_TV1.md` | Bằng chứng artifact Harbor, kiểm thử offline, trạng thái các Gate |
+| `../HANDOVER_FOR_CODEX.md`, `../kịch bản/Plan_DevOps.md` | Đồng bộ database production trong tài liệu workspace |
+
+### Kết quả kiểm thử
+
+| Kiểm tra | Kết quả thực tế |
+| --- | --- |
+| `terraform fmt -check -recursive`, `terraform init -backend=false -input=false -lockfile=readonly`, `terraform validate` | Mỗi lệnh exit `0` ở cả `bootstrap/` và `terraform/`. Provider `6.73.0` được tái sử dụng từ lockfile. |
+| `ansible-galaxy collection install -r requirements.yml` | Exit `0` khi cài vào thư mục tạm WSL. `ansible.posix 1.5.4`, `community.general 9.5.1`. |
+| `ansible-playbook --syntax-check` | Exit `0` với fixture sinh từ inventory generator và Terraform outputs giả lập |
+| Python inventory unit tests, PyYAML và Bash syntax | 3/3 test pass trong 0,025 giây. Parse 8 file YAML Ansible và `bash -n` pass 6 đoạn. Đối chiếu `songs_db`, output, PostgreSQL 16.9, TLS và SG TCP 5432 pass. |
+| Orchestration và bảo trì K3s | Fixture khớp template, targeting đúng thứ tự common → Harbor → Server → Worker. Worker dùng IP private và ProxyJump, token đọc từ đúng Server. Kiểm thử biểu thức cho node mới, node hiện hữu có/không opt-in, dry-run, trạng thái thiếu unit còn dữ liệu và điều kiện restart pass. |
+| Render K3s và selector TV2 | Trong lượt kiểm tra cùng ngày đã render cả hai template K3s và parse 5 đối tượng Kubernetes. IP, TLS SAN, ServiceLB, Worker label, token path và TLS contract TV2 khớp. |
+| `ansible-playbook --check --diff -f 1` | Exit `0` trên ba alias kết nối local WSL, tất cả `failed=0 unreachable=0`. Harbor skip 51 task, Server skip 21, Worker skip 21. Runtime artifact được kiểm tra vẫn vắng mặt. |
+| Harbor artifact và Sigstore | SHA-256 của installer và bundle khớp release. Cosign `v3.1.6` xác minh issuer và workflow/tag chính thức, `Verified OK`, exit `0`. [Bằng chứng Harbor](docs/phase2/07-harbor.md) |
+| Dự toán RDS | Kiểm tra số học bằng Decimal. 220 giờ dừng rải rác **$11.43–$11.93**. Dừng liền 220 giờ và RDS chạy thêm 52 giờ **$12.37–$12.87**, tăng $0.936 trước làm tròn. [Dự toán](docs/phase2/cost-budget.md) |
+
+### Trạng thái các Gate
+
+| Gate | Trạng thái | Bằng chứng hoặc phần còn thiếu |
+| --- | --- | --- |
+| Gate 0 | `PARTIAL / PENDING_REVIEW` | Preflight lịch sử chỉ xác minh một phần. PR #3 vẫn mở tại `7da0da9`. Dự toán cập nhật nằm trên worktree Implementation và cần đối chiếu khi hợp nhất hai nhánh. [Preflight](docs/phase2/01-preflight.md) · [PR #3](https://github.com/tanquoc18/aws-terraform-iac/pull/3) |
+| Gate 1 | `PENDING_APPROVAL / BLOCKED` | PR #2 vẫn mở tại `9cae443`. STS trả `ExpiredToken` (exit `254`), nên chưa xác minh RDS hiện hữu và chưa có Plan Gate 1. [Gate 1](docs/phase2/05-plan-and-apply.md) · [PR #2](https://github.com/tanquoc18/aws-terraform-iac/pull/2) |
+| Gate 2 | `NOT VERIFIED` | Chưa có bằng chứng AWS deployment, K3s workload, Harbor push/pull, RDS migration, kết nối thực hoặc chi phí A15. [Checklist nghiệm thu](docs/phase2/10-acceptance.md) |
+
+### Tác động dữ liệu và blockers
+
+- **Contract production.** Backend và Migration Job cùng dùng `songs_db`. IaC giữ PostgreSQL `16.9`, RDS private, `rds.force_ssl = 1` và TCP 5432 chỉ từ Worker SG. Endpoint, CA và hai role database chờ xác minh runtime.
+- **RDS hiện hữu.** Đổi `db_name` trên instance được quản lý khiến provider `6.73.0` đề xuất thay thế. Thiết lập Lab `skip_final_snapshot = true` có thể dẫn đến mất dữ liệu nếu thực hiện thay thế. Ở Gate 1, xác minh instance trước, đối chiếu Plan và dừng nếu có thay thế do chênh lệch tên DB. [Đánh giá bàn giao RDS](docs/phase2/09-rds-connection-handover.md)
+- **K3s runtime — NOT VERIFIED.** Chưa kiểm chứng rollout, restart và hội tụ trên cụm thật. Bảo trì node hiện hữu cần opt-in đúng host. Đổi danh tính node, vị trí dữ liệu hoặc tiếp nhận unit tùy biến cần kế hoạch migration riêng. [Runbook](docs/phase2/runbook.md)
+- Phiên này chỉ cập nhật local. Chưa chạy AWS apply/destroy, Ansible deployment, migration, commit, push hoặc merge.

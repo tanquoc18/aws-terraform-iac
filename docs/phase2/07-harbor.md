@@ -21,6 +21,27 @@
 
 Role cài mới Harbor `v2.15.5` bằng online installer và đối chiếu SHA-256 từ [Harbor Release Assets](https://github.com/goharbor/harbor/releases/expanded_assets/v2.15.5) trước khi giải nén. Với máy đã chạy Harbor phiên bản khác, thực hiện quy trình nâng cấp Harbor riêng.
 
+### Bằng chứng xác minh bộ cài v2.15.5
+
+Ngày 06/12/2026, tải online installer và Sigstore bundle từ cùng release chính thức. Cả hai SHA-256 đo trên file tải về đều khớp metadata release. [Harbor release assets](https://github.com/goharbor/harbor/releases/expanded_assets/v2.15.5)
+
+| Asset | SHA-256 thực tế | Kết quả |
+| --- | --- | --- |
+| `harbor-online-installer-v2.15.5.tgz` | `6b3aa89c868d975549be7dad7238bf1f674fc248711a0913b42d65832f589b7d` | PASS |
+| `harbor-online-installer-v2.15.5.tgz.sigstore.json` | `f328f36baaf7ad47d8ba09ff01cb5de0e3c7bfff6c4d1c264bc538d670085405` | PASS |
+
+Cosign `v3.1.6` đã được đối chiếu SHA-256 từ release chính thức trước khi dùng. Xác minh bundle với issuer GitHub Actions và identity chính xác của workflow/tag trả `Verified OK`, exit `0`. [Cosign release](https://github.com/sigstore/cosign/releases/expanded_assets/v3.1.6) · [Hướng dẫn Harbor](https://github.com/goharbor/harbor/blob/v2.15.5/docs/signature-verification.md)
+
+```bash
+cosign verify-blob \
+  --bundle harbor-online-installer-v2.15.5.tgz.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/goharbor/harbor/.github/workflows/publish_release.yml@refs/tags/v2.15.5 \
+  harbor-online-installer-v2.15.5.tgz
+```
+
+Kết quả Sigstore áp dụng cho artifact đã tải để review. Role Ansible kiểm tra SHA-256 khi tải. Triển khai Harbor và nghiệm thu runtime vẫn `NOT VERIFIED`.
+
 > [!IMPORTANT]
 > **Tuân thủ DevSecOps:** Tuyệt đối không sử dụng cờ `--insecure-registry` hoặc cờ `-k / --insecure` để bỏ qua kiểm tra chứng chỉ. Mọi giao tiếp registry bắt buộc phải xác thực TLS hợp lệ qua Root CA.
 

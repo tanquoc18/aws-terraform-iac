@@ -229,9 +229,9 @@
           certificate: /data/cert/harbor.crt
           private_key: /data/cert/harbor.key
         data_volume: /data
-        harbor_admin_password: "{{ harbor_admin_password }}"
+        harbor_admin_password: {{ harbor_admin_password | to_json(ensure_ascii=False) }}
         database:
-          password: "{{ harbor_db_password }}"
+          password: {{ harbor_db_password | to_json(ensure_ascii=False) }}
         trivy:
           ignore_unfixed: false
           skip_update: false

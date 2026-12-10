@@ -32,14 +32,15 @@
   + IAM: Gắn `LabInstanceProfile`.
 
 ### 1.3. Module RDS PostgreSQL 16 (`modules/rds`)
-- **Engine & Version:** PostgreSQL `16.9` (hỗ trợ chính thức trên AWS us-east-1).
+- **Engine & Version:** Terraform ghim PostgreSQL `16.9` và cho phép tự nâng minor.
+- **Database production:** `songs_db` là database khởi tạo mặc định khi tạo RDS mới và là đích chung của Backend và Migration Job. [Contract RDS](09-rds-connection-handover.md)
 - **Instance Class:** `db.t3.micro` (tối ưu chi phí lab).
 - **Lưu trữ:** 20GB gp3 (có tính năng autoscaling tối đa 50GB).
 - **Phân vùng mạng:**
   + `aws_db_subnet_group`: Tạo nhóm subnet bao phủ cả 2 Private DB Subnets (`us-east-1a` và `us-east-1b`).
   + `publicly_accessible = false` (Cô lập hoàn toàn khỏi Internet).
   + `vpc_security_group_ids = [module.security.sg_rds_id]` (Chỉ chấp nhận duy nhất port 5432 từ K3s Worker).
-- **Parameter Group:** `postgres16` với cấu hình an toàn cho môi trường lab.
+- **Parameter Group:** `postgres16` với `rds.force_ssl = 1`.
 - **Thiết lập an toàn:** `skip_final_snapshot = true` và `deletion_protection = false` cho phép dọn dẹp sạch sẽ sau khi kết thúc phiên lab.
 
 ### 1.4. Mã hóa lưu trữ và IMDSv2
@@ -66,8 +67,9 @@ Tất cả outputs tại [terraform/outputs.tf](file:///d:/DevOps/aws-terraform-
 | `k3s_worker_public_ip` | `module.ec2_k3s.worker_public_ip` | Public | Egress IP |
 | `k3s_worker_private_ip` | `module.ec2_k3s.worker_private_ip` | Internal | Giao tiếp nội bộ cụm K8s |
 | `rds_endpoint` | `module.rds.db_endpoint` | `sensitive = true` | Endpoint DSN cho FastAPI & Alembic |
-| `rds_address` | `module.rds.db_address` | `sensitive = true` | Hostname RDS cho K8s ConfigMap |
+| `rds_address` | `module.rds.db_address` | `sensitive = true` | Hostname RDS cho DSN kiểm tra TLS |
 | `rds_port` | `module.rds.db_port` | Public | Port 5432 |
+| `rds_db_name` | `module.rds.db_name` | Public | Database khởi tạo do RDS báo, dùng để đối chiếu contract `songs_db` |
 | `sg_ids` | `module.security.sg_ids` | Public | Danh sách SG IDs cho Ansible inventory |
 
 ---

@@ -26,7 +26,7 @@
 | **A08** | Harbor HTTPS, SAN và CA trust, push/pull được | Domain `hub.<EIP>.nip.io`, TLS có SAN, curl API ping trả về HTTP 200 có CA trust, push/pull test image | TV1 + TV2 | `NOT VERIFIED (OFFLINE_CODE_READY)` |
 | **A09** | K3s đúng 2 nodes `Ready` & Worker không public inbound | `kubectl get nodes -o wide` hiển thị 2 nodes Ready; Traefik Ingress/ServiceLB chỉ bind trên Server EIP | TV1 | `NOT VERIFIED (OFFLINE_CODE_READY)` |
 | **A10** | K3s kéo được image Harbor trên Worker | Worker pull image qua đường nội bộ VPC (`10.0.2.x`) nhờ CA cấu hình trong `registries.yaml`, test pod chạy trên Worker | TV1 + TV2 | `NOT VERIFIED (OFFLINE_CODE_READY)` |
-| **A11** | Alembic Job trên Worker kết nối RDS & tạo schema | K8s Job chạy `alembic upgrade head` thành công (Exit 0), bảng `song` được tạo trên RDS | TV2 | `NOT VERIFIED (PENDING_TV2)` |
+| **A11** | Alembic Job trên Worker kết nối RDS & tạo schema | Job chạy `alembic upgrade head` thành công (Exit 0) và xác nhận bảng `song` trong `songs_db`, cùng database Backend sử dụng | TV2 | `NOT VERIFIED (PENDING_TV2)` |
 | **A12** | FastAPI qua Ingress, health probes & CRUD chạy đúng | `/health/live` và `/health/ready` HTTP 200; `POST /songs` và `GET /songs` trả về bản ghi hợp lệ | TV2 | `NOT VERIFIED (PENDING_TV2)` |
 | **A13** | Dữ liệu qua pod restart vẫn còn trong RDS | Khởi động lại Pod FastAPI (`kubectl rollout restart`), gọi lại `GET /songs` dữ liệu vẫn nguyên vẹn | TV2 | `NOT VERIFIED (PENDING_TV2)` |
 | **A14** | Terraform post-apply plan không drift ngoài ý muốn | Chạy `terraform plan` sau apply trả về: `No changes. Your infrastructure matches the configuration.` | TV1 | `NOT VERIFIED (PENDING_APPLY)` |

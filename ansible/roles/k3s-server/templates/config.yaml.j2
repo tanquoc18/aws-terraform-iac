@@ -1,0 +1,10 @@
+---
+node-name: k3s-server
+node-ip: {{ server_private_ip | to_json }}
+flannel-iface: {{ ansible_default_ipv4.interface | to_json }}
+node-label:
+  - svccontroller.k3s.cattle.io/enablelb=true
+tls-san:
+  - {{ ansible_host | to_json }}
+  - {{ server_private_ip | to_json }}
+write-kubeconfig-mode: "0600"

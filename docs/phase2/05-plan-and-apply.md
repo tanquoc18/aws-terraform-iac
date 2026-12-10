@@ -29,6 +29,8 @@
 
 Chưa có Plan thực tế. Sau khi chạy `terraform plan` trong phiên Lab đã duyệt, lưu output đã che dữ liệu nhạy cảm và điền kết quả từ Plan, gồm cả hành động thay thế tài nguyên nếu có.
 
+Với RDS đang tồn tại, xác minh `DBName` trên AWS, xác nhận database đích qua PostgreSQL và đánh giá tác động lên dữ liệu trước khi thực hiện thay đổi. `songs_db` là mặc định khi tạo mới. Dừng nếu Plan yêu cầu thay thế RDS để đổi `db_name`, vì cấu hình Lab hiện bỏ qua final snapshot. [Đánh giá và contract RDS](09-rds-connection-handover.md)
+
 | Tiêu chí kỹ thuật | Cấu hình cần đối chiếu | Kết quả từ Plan | TV2 Review |
 |---|---|---|---|
 | **Hành động Terraform** | Ghi số lượng add/change/destroy và các hành động replace từ Plan thực tế | `TBD` | `[ ]` |
@@ -41,7 +43,7 @@ Chưa có Plan thực tế. Sau khi chạy `terraform plan` trong phiên Lab đ�
 | **EC2 K3s Worker** | `t3.large`, 30GB root gp3, Public IP egress | `TBD` | `[ ]` |
 | **EC2 hardening** | Cả ba EC2 có root EBS mã hóa và `http_tokens = "required"` | `TBD` | `[ ]` |
 | **IAM Instance Profile** | Cấu hình `LabInstanceProfile` trên cả ba EC2. Kết nối SSM cần kiểm chứng riêng theo ADR-07. | `TBD` | `[ ]` |
-| **RDS PostgreSQL 16** | `db.t3.micro`, 20GB gp3, PG `16.9`, `storage_encrypted = true` | `TBD` | `[ ]` |
+| **RDS PostgreSQL 16** | `db.t3.micro`, 20GB gp3, PG `16.9`, `storage_encrypted = true`, `rds.force_ssl = 1`. Kiểm tra database đích `songs_db` và hành động replace nếu instance đã tồn tại. | `TBD` | `[ ]` |
 | **RDS Private Isolation** | **`publicly_accessible = false`** | `TBD` | `[ ]` |
 | **RDS DB Subnet Group** | Bao phủ 2 AZ (`us-east-1a` và `us-east-1b`) | `TBD` | `[ ]` |
 | **Worker Inbound** | Không có ingress từ `0.0.0.0/0` và không mở dải NodePort | `TBD` | `[ ]` |

@@ -42,6 +42,9 @@ k3s_node1 ansible_host=10.0.1.y worker_private_ip=10.0.1.y ansible_user=ubuntu a
    - Cài đặt Docker CE Engine, containerd.io và Docker Compose plugin chính thức từ kho Docker Ubuntu Jammy.
    - Thiết lập `/etc/docker/daemon.json` với log driver `json-file` giới hạn `max-size: 50m`, `max-file: 3` chống tràn ổ cứng EBS.
    - Kích hoạt service Docker khởi động cùng OS.
+3. **Role `k3s-server` và `k3s-agent`:**
+   - Render thiết lập node từ template YAML và dùng systemd drop-in để áp dụng nhất quán cho cả lần cài mới và lần cấu hình lại.
+   - Khởi động service mới sau khi cấu hình đã sẵn sàng. Với service đang có, cấu hình và restart cần opt-in trên host; restart chỉ xảy ra khi nội dung được quản lý thay đổi. Xem chi tiết ở [P2-08](08-k3s.md).
 
 ---
 

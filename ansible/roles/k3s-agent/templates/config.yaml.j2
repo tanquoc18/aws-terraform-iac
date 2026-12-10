@@ -1,0 +1,8 @@
+---
+server: {{ ('https://' ~ k3s_server_private_ip ~ ':6443') | to_json }}
+token-file: /etc/rancher/k3s/agent-token
+node-name: k3s-worker
+node-ip: {{ worker_private_ip | to_json }}
+flannel-iface: {{ ansible_default_ipv4.interface | to_json }}
+node-label:
+  - devops-2tier.local/role=worker

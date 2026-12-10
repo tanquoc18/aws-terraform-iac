@@ -17,6 +17,6 @@ output "db_port" {
 }
 
 output "db_name" {
-  description = "Database name"
+  description = "Initial database name reported by the RDS DB instance"
   value       = aws_db_instance.postgres.db_name
 }
