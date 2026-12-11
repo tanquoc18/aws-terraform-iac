@@ -1,9 +1,164 @@
 ---
 # Role: k3s-agent
-# Nhiệm vụ:
-# - Cấu hình /etc/rancher/k3s/registries.yaml trust Root CA của Harbor.
-# - Cài đặt K3s Agent kết nối về Server qua K3S_URL=https://<Server_Private_IP>:6443 và K3S_TOKEN.
-# - Đảm bảo worker node sẵn sàng nhận workloads (FastAPI Pods, ArgoCD, Prometheus Stack).
-- name: Placeholder - Install K3s Worker Agent
+# Automated installation of K3s Worker Agent node joining Control Plane via Private VPC IP
+
+- name: Check if K3s Worker is already installed
+  ansible.builtin.stat:
+    path: /etc/systemd/system/k3s-agent.service
+  register: k3s_agent_service
+
+- name: Check version drift on the installed K3s Worker
+  ansible.builtin.import_tasks: "{{ role_path }}/../../tasks/k3s-version.yml"
+  when: k3s_agent_service.stat.exists
+
+- name: Ensure /etc/rancher/k3s directory exists
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: '0755'
+  when: not k3s_agent_service.stat.exists or (k3s_allow_existing_config_update | default(false) | bool)
+
+- name: Add Harbor private IP mapping to /etc/hosts for private VPC pull
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    line: "{{ harbor_private_ip }} {{ harbor_hostname }}"
+    state: present
+  when:
+    - harbor_private_ip is defined
+    - not k3s_agent_service.stat.exists or (k3s_allow_existing_config_update | default(false) | bool)
+
+- name: Report that existing K3s Worker configuration is deferred
   ansible.builtin.debug:
-    msg: "K3s Agent role skeleton ready for Phase 2 implementation."
+    msg: "Existing K3s Worker left untouched. Approve a maintenance window before enabling k3s_allow_existing_config_update on this host."
+  when:
+    - not ansible_check_mode
+    - k3s_agent_service.stat.exists
+    - not (k3s_allow_existing_config_update | default(false) | bool)
+
+- name: Configure a new K3s Worker or maintain an approved existing Worker
+  when:
+    - not ansible_check_mode
+    - not k3s_agent_service.stat.exists or (k3s_allow_existing_config_update | default(false) | bool)
+  block:
+  - name: Check for residual K3s Worker data when the service is absent
+    ansible.builtin.stat:
+      path: /var/lib/rancher/k3s/agent
+    register: k3s_agent_data
+    when: not k3s_agent_service.stat.exists
+
+  - name: Require recovery review before installing over existing Worker data
+    ansible.builtin.assert:
+      that: not k3s_agent_data.stat.exists
+      fail_msg: "K3s Worker data remains without its service unit. Follow the K3s recovery runbook before installing."
+    when: not k3s_agent_service.stat.exists
+
+  - name: Require exactly one K3s Server in inventory for token delegation
+    ansible.builtin.assert:
+      that: groups.get('k3s_server', []) | length == 1
+      fail_msg: "The K3s Worker requires exactly one Server in the k3s_server inventory group."
+
+  - name: Distribute Harbor Root CA to system trust store
+    ansible.builtin.copy:
+      src: /tmp/harbor_ca.crt
+      dest: /usr/local/share/ca-certificates/harbor-ca.crt
+      mode: '0644'
+    register: harbor_worker_ca
+
+  - name: Update system CA certificates on Worker
+    ansible.builtin.command: update-ca-certificates
+    when: harbor_worker_ca.changed
+
+  - name: Copy Harbor Root CA to K3s config directory on Worker
+    ansible.builtin.copy:
+      src: /tmp/harbor_ca.crt
+      dest: /etc/rancher/k3s/harbor-ca.crt
+      mode: '0644'
+    register: k3s_registry_ca
+
+  - name: Configure /etc/rancher/k3s/registries.yaml for private Harbor trust
+    ansible.builtin.copy:
+      dest: /etc/rancher/k3s/registries.yaml
+      content: |
+        mirrors:
+          "{{ harbor_hostname }}":
+            endpoint:
+              - "https://{{ harbor_hostname }}"
+        configs:
+          "{{ harbor_hostname }}":
+            tls:
+              ca_file: "/etc/rancher/k3s/harbor-ca.crt"
+      mode: '0644'
+    register: k3s_registry_config
+
+  - name: Read the join token from the K3s Server
+    ansible.builtin.slurp:
+      src: /var/lib/rancher/k3s/server/agent-token
+    register: k3s_agent_join_token
+    delegate_to: "{{ groups['k3s_server'] | first }}"
+    no_log: true
+
+  - name: Save the join token on Worker for the K3s token-file setting
+    ansible.builtin.copy:
+      content: "{{ k3s_agent_join_token.content | b64decode | trim }}"
+      dest: /etc/rancher/k3s/agent-token
+      owner: root
+      group: root
+      mode: '0600'
+    register: k3s_agent_token_file
+    no_log: true
+    diff: false
+
+  - name: Create K3s Worker configuration directories
+    ansible.builtin.file:
+      path: "{{ item }}"
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+    loop:
+      - /etc/rancher/k3s/config.yaml.d
+      - /etc/systemd/system/k3s-agent.service.d
+
+  - name: Render K3s Worker settings
+    ansible.builtin.template:
+      src: config.yaml.j2
+      dest: /etc/rancher/k3s/config.yaml.d/50-devops-platform.yaml
+      owner: root
+      group: root
+      mode: '0644'
+    register: k3s_agent_config
+
+  - name: Make the Worker service load settings from K3s configuration
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/k3s-agent.service.d/50-devops-platform.conf
+      content: |
+        [Service]
+        ExecStart=
+        ExecStart=/usr/local/bin/k3s agent --config /etc/rancher/k3s/config.yaml
+        UnsetEnvironment=K3S_URL K3S_TOKEN K3S_TOKEN_FILE
+      owner: root
+      group: root
+      mode: '0644'
+    register: k3s_agent_unit
+
+  - name: Install K3s Worker Agent without starting it
+    ansible.builtin.shell: |
+      set -o pipefail
+      curl -fsSL https://get.k3s.io | sh -s - agent
+    args:
+      executable: /bin/bash
+    environment:
+      INSTALL_K3S_VERSION: "{{ k3s_version | default('v1.35.10+k3s1') }}"
+      INSTALL_K3S_SKIP_START: 'true'
+    when: not k3s_agent_service.stat.exists
+
+  - name: Start K3s Worker or restart it when managed settings change
+    ansible.builtin.systemd:
+      name: k3s-agent
+      daemon_reload: "{{ not k3s_agent_service.stat.exists or k3s_agent_unit.changed }}"
+      state: >-
+        {{ 'restarted' if k3s_agent_service.stat.exists and
+           (k3s_agent_config.changed or k3s_agent_unit.changed or k3s_agent_token_file.changed or
+            k3s_registry_config.changed or k3s_registry_ca.changed)
+           else 'started' }}
+      enabled: yes

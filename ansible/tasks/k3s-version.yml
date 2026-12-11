@@ -1,0 +1,25 @@
+---
+- name: Read installed K3s binary version
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/k3s
+      - --version
+  register: k3s_version_probe
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Report K3s version match or drift
+  vars:
+    k3s_installed_version: >-
+      {{ k3s_version_probe.stdout | default('') |
+         regex_findall('(?m)^k3s version ([0-9A-Za-z.+-]+)(?: |$)') | first | default('') }}
+    k3s_expected_version: "{{ k3s_version | default('v1.35.10+k3s1') }}"
+    k3s_version_status: >-
+      {{ 'VERSION_CHECK_FAILED' if (k3s_version_probe.rc | default(1)) != 0 or not k3s_installed_version
+         else ('VERSION_MATCH' if k3s_installed_version == k3s_expected_version else 'VERSION_DRIFT') }}
+  ansible.builtin.debug:
+    msg: >-
+      {{ k3s_version_status }}
+      installed={{ k3s_installed_version | default('unknown', true) }}
+      expected={{ k3s_expected_version }}

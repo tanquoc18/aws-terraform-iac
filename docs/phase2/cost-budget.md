@@ -4,13 +4,13 @@
 > **Thực hiện:** Thành viên 1 (Cloud Infrastructure & Platform Engineer)  
 > **Khu vực áp dụng:** `us-east-1` (US East - N. Virginia)  
 > **Đơn vị tiền tệ:** USD ($)  
-> **Ngày cập nhật:** 23/11/2026 (Tính toán chuẩn xác 130GB EBS, 3 Public IPv4 và chính sách chi phí khi stopped)  
+> **Ngày cập nhật** 06/12/2026 · **Trạng thái** Projected cost, AWS runtime `NOT VERIFIED`
 
 ---
 
 ## 1. Bảng Chi Tiết Dự Toán Chi Phí Hạ Tầng AWS (On-Demand)
 
-| Tài nguyên | Thông số kỹ thuật | Số lượng | Đơn giá AWS (`us-east-1`) | Chi phí theo giờ ($/h) | Chi phí cho 20 giờ Lab ($) |
+| Tài nguyên | Thông số kỹ thuật | Số lượng | Đơn giá dự toán (`us-east-1`) | Chi phí theo giờ ($/h) | Chi phí cho 20 giờ Lab ($) |
 |---|---|---|---|---|---|
 | **EC2 Harbor** | `t3.medium` (2 vCPU, 4GB RAM) | 1 | $0.0416 / giờ | $0.0416 | $0.832 |
 | **EC2 K3s Server** | `t3.medium` (2 vCPU, 4GB RAM) | 1 | $0.0416 / giờ | $0.0416 | $0.832 |
@@ -19,7 +19,7 @@
 | **Public IPv4 (Harbor EIP)** | Elastic IP gắn vào EC2 Harbor | 1 | $0.0050 / giờ | $0.0050 | $0.100 |
 | **Public IPv4 (Server EIP)** | Elastic IP gắn vào K3s Server | 1 | $0.0050 / giờ | $0.0050 | $0.100 |
 | **Public IPv4 (Worker IP)** | Public IP tự động gắn cho K3s Worker | 1 | $0.0050 / giờ | $0.0050 | $0.100 |
-| **EBS gp3 Storage (EC2)** | **130 GB gp3** (Chi tiết bên dưới) | 130 GB | $0.0800 / GB-tháng | ~$0.0142 / giờ | ~$0.285 (20h) / $3.47 (10 ngày) |
+| **EBS gp3 Storage (EC2)** | **130 GB gp3** (Chi tiết bên dưới) | 130 GB | $0.0800 / GB-tháng | ~$0.0144 / giờ | ~$0.289 (20h) / $3.47 (10 ngày) |
 | **RDS gp3 Storage** | 20 GB gp3 cho PostgreSQL | 20 GB | $0.1150 / GB-tháng | ~$0.0032 / giờ | ~$0.064 (20h) / $0.77 (10 ngày) |
 | **S3 State Storage** | S3 Bucket bootstrap (< 100 MB) | 1 | $0.0230 / GB-tháng | Không đáng kể | < $0.010 |
 
@@ -46,22 +46,22 @@ Tổng dung lượng ổ cứng EBS trong toàn bộ hệ thống là **130 GB g
   $$\text{Compute } (\$0.1844) + \text{IPv4 (3 IPs) } (\$0.0150) \approx \mathbf{\$0.1994 / \text{giờ}}$$
   *(Chi phí lưu trữ ổ cứng tính theo ngày/tháng liên tục, không cộng dồn hai lần vào giờ chạy).*
 
-* **Bóc tách chi phí toàn diện cho kịch bản Lab 10 ngày (20 giờ chạy, 220 giờ dừng):**
-  1. **Chi phí Compute (20 giờ chạy thực hành):**
-     $$20 \text{ giờ} \times \$0.1844 = \mathbf{\$3.69 \text{ USD}}$$
-  2. **Chi phí Public IPv4 trong 20 giờ chạy (3 IPs):**
-     $$20 \text{ giờ} \times 3 \text{ IPs} \times \$0.0050 = \mathbf{\$0.30 \text{ USD}}$$
-  3. **Chi phí duy trì 2 Elastic IPs trong 220 giờ dừng (Harbor & Server EIPs):**
-     $$220 \text{ giờ} \times 2 \text{ EIPs} \times \$0.0050 = \mathbf{\$2.20 \text{ USD}}$$
-     *(Theo chính sách AWS từ 01/02/2024, Elastic IP gắn vào instance đang dừng vẫn bị tính phí $0.005/h; Public IP tự cấp của Worker được thu hồi khi dừng nên $0.00).*
-  4. **Chi phí Lưu trữ Cố định Toàn kỳ 10 ngày (Storage):**
-     $$\text{EBS 130 GB } (\$3.47) + \text{RDS 20 GB } (\$0.77) + \text{S3 } (< \$0.01) = \mathbf{\$4.24 \text{ USD}}$$
-  5. **Dự phòng Data Transfer & RDS Snapshots/Backups:**
-     $$\text{Data Transfer (Docker pull, OS updates, Trivy DB) + Snapshots} \approx \mathbf{\$1.00 - \$1.50 \text{ USD}}$$
+**Giả định 10 ngày (240 giờ).** Cả ba EC2 chạy 20 giờ và dừng 220 giờ. RDS chạy cùng 20 giờ Lab. Hai EIP và EBS/RDS storage giữ suốt kỳ, còn IPv4 tự cấp của Worker chỉ tính trong 20 giờ chạy. Dùng các đơn giá của bảng trên, quy đổi storage theo tháng 30 ngày, dành $0.01 cho S3 và dự phòng $1.00–$1.50 cho transfer/snapshot. Làm tròn sau khi cộng.
 
-* **TỔNG CHI PHÍ DỰ KIẾN TOÀN KỲ:**
-  $$\$3.69 + \$0.30 + \$2.20 + \$4.24 + \$1.00 \approx \mathbf{\$11.43 - \$12.00 \text{ USD}}$$
-* **Đánh giá Hạn mức AWS Academy:** Tài khoản Learner Lab cấp **$100.00 USD**. Dự toán chi phí Phase 2 chiếm khoảng **11.5% - 12.0%** tổng ngân sách được cấp. Ngân sách đảm bảo khả thi nhưng cần quản lý chặt chẽ theo Runbook, tránh để quên tài nguyên không stop.
+| Khoản chi | Cách tính | Dự toán USD |
+| --- | --- | --- |
+| EC2 compute | 20 × $0.1664 | $3.328 |
+| RDS compute đã lên lịch | 20 × $0.0180 | $0.360 |
+| Public IPv4 | 20 × 3 × $0.0050 + 220 × 2 × $0.0050 | $2.50 |
+| EBS và RDS storage, dự phòng S3 | ($10.40 + $2.30) × 10/30 + $0.01 | ~$4.243 |
+| Dự phòng transfer/snapshot | Theo mô hình Lab | $1.00–$1.50 |
+
+| Kịch bản dừng RDS | Giờ compute RDS | Tổng dự toán 10 ngày |
+| --- | --- | --- |
+| **220 giờ chia thành nhiều khoảng**, mỗi khoảng dưới 168 giờ. Ví dụ 10 phiên ngày chạy 2 giờ rồi dừng 22 giờ. | 20 giờ theo lịch | **$11.43–$11.93** |
+| **Yêu cầu dừng một khoảng 220 giờ liên tục**, RDS tự bật ở mốc 168 giờ và chạy đến hết kỳ. EC2 vẫn dừng. | 20 + (220 − 168) = 72 giờ. Phát sinh 52 × $0.018 = **$0.936**. | **$12.37–$12.87** |
+
+Dự phòng theo khoảng cao hơn khi nghỉ Lab dài ngày. Theo hạn mức giả định $100, mức cao nhất là khoảng 12.87% trước các khoản ngoài mô hình. Đối chiếu số dư và chi phí thực tế của Lab theo [runbook](runbook.md). Các con số trên là projected cost. [Giới hạn dừng RDS của AWS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html)
 
 ---
 
@@ -84,6 +84,6 @@ Tổng dung lượng ổ cứng EBS trong toàn bộ hệ thống là **130 GB g
 
 ## 5. Chiến Lược Tiết Kiệm Chi Phí & Kế Hoạch Teardown
 
-1. **Sau mỗi buổi học:** Chạy script stop 3 EC2 instances và stop RDS instance theo `runbook.md`.
-2. **Giải phóng triệt để:** Nếu nghỉ giữa các Phase quá 3 ngày mà không thực hành, cân nhắc snapshot RDS và destroy tạm hạ tầng để tránh mất phí lưu trữ $0.42/ngày.
-3. **Kết thúc Phase 2:** Sau khi được nghiệm thu đầy đủ, thực hiện `terraform destroy` theo quy trình được phê duyệt để giải phóng 100% tài nguyên và EIPs.
+1. **Sau mỗi buổi học:** Ghi giờ RDS thực sự chuyển sang `stopped`, trạng thái EC2 và hai EIP còn giữ.
+2. **Khi nghỉ dài:** Kiểm tra lại trước ngày thứ bảy và xác minh sau mốc tự khởi động. Nếu chưa có phiên Lab hoặc quyền vận hành, dùng kịch bản 220 giờ liên tục để dự phòng ngân sách. Chi phí nền cho EBS/RDS và hai EIP còn giữ xấp xỉ $0.66/ngày, trước chi phí backup/S3 và RDS compute sau khi tự bật.
+3. **Kết thúc Phase 2:** Đối chiếu cost log, snapshot cần giữ và các tài nguyên tính phí. Teardown chỉ thực hiện theo [runbook](runbook.md) đã được phê duyệt.
