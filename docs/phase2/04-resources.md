@@ -32,7 +32,7 @@
   + IAM: Gắn `LabInstanceProfile`.
 
 ### 1.3. Module RDS PostgreSQL 16 (`modules/rds`)
-- **Engine & Version:** Terraform ghim PostgreSQL `16.9` và cho phép tự nâng minor.
+- **Engine & Version:** Terraform ghim PostgreSQL `16.16` và cho phép tự nâng minor.
 - **Database production:** `songs_db` là database khởi tạo mặc định khi tạo RDS mới và là đích chung của Backend và Migration Job. [Contract RDS](09-rds-connection-handover.md)
 - **Instance Class:** `db.t3.micro` (tối ưu chi phí lab).
 - **Lưu trữ:** 20GB gp3 (có tính năng autoscaling tối đa 50GB).

@@ -4,14 +4,16 @@
 
 **Kết quả tổng thể — PARTIAL.** Tên database production đã chốt là **`songs_db`** cho cả Backend và Migration Job. Terraform dùng tên này làm mặc định khi tạo RDS mới. Lần kiểm tra AWS STS read-only ngày 06/12/2026 vẫn trả `ExpiredToken`, nên hiện trạng AWS chưa xác minh. Nguồn audit là IaC tại `9cae443` cùng thay đổi local và contract TV2 tại `4f8ac10`.
 
-## Kết quả kiểm tra
+**Gate 1A ngày 12/12/2026.** AWS RDS xác nhận offering PostgreSQL `16.16` cho `db.t3.micro`, gp3 mã hóa 20 GiB ở `us-east-1a` và `us-east-1b`. Terraform ghim `16.16` cho RDS mới. Trạng thái instance, endpoint, CA và grants vẫn cần xác minh khi bàn giao kết nối.
+
+## Kết quả audit 05–06/12/2026 và cấu hình hiện hành
 
 `PASS` có bằng chứng xác thực trong phạm vi ghi rõ. `PARTIAL` có bằng chứng từ một phần nguồn. `BLOCKED` có trở ngại ngăn kiểm tra. `NOT VERIFIED` chưa có bằng chứng cho giá trị hoặc trạng thái.
 
 | Thuộc tính | Giá trị thực tế | Trạng thái |
 | --- | --- | --- |
 | RDS status | Chưa đọc được `DBInstanceStatus`. Identifier mặc định theo IaC là `devops-2tier-rds`. | **BLOCKED** — phiên AWS hết hạn |
-| Engine version | Chưa xác minh runtime. IaC dùng `postgres` `16.9` và bật tự nâng minor. TV2 yêu cầu PostgreSQL 16. | **PARTIAL** — cấu hình khớp major |
+| Engine version | IaC ghim `postgres` `16.16` và bật tự nâng minor. Offering của pin mới đã được kiểm tra tại Gate 1A. | **PARTIAL** — chưa xác minh phiên bản trên instance |
 | Database name | Production và mặc định Terraform cho RDS mới là `songs_db`. Chưa xác minh database thực tế. | **PARTIAL** — đã chốt contract |
 | Endpoint | Chưa xác minh FQDN thực tế. Root output `rds_address` trỏ tới hostname, còn `rds_endpoint` là `host:port`. | **BLOCKED** — phiên AWS hết hạn |
 | Port | Chưa xác minh runtime. Contract và SG dùng TCP `5432`. Module để RDS chọn port mặc định của PostgreSQL. | **PARTIAL** — đã xác nhận thiết kế |

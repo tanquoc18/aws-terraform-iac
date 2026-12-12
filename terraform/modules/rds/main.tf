@@ -31,7 +31,7 @@ resource "aws_db_parameter_group" "rds" {
 resource "aws_db_instance" "postgres" {
   identifier                  = "${var.project_name}-rds"
   engine                      = "postgres"
-  engine_version              = "16.9"
+  engine_version              = "16.16"
   auto_minor_version_upgrade  = true
   instance_class              = var.db_instance_class
   allocated_storage           = 20
