@@ -11,7 +11,8 @@
 aws-terraform-iac/
 ├── bootstrap/                       # Khởi tạo S3 Remote State Bucket (chạy 1 lần)
 │   ├── main.tf
-│   └── outputs.tf
+│   ├── outputs.tf
+│   └── existing-bucket/            # Phục hồi cấu hình trên bucket đã có ở Learner Lab
 ├── terraform/                       # Provisioning 100% tài nguyên AWS IaaS
 │   ├── backend.tf                   # S3 Native State Locking (use_lockfile = true, TF >= 1.11)
 │   ├── providers.tf
@@ -56,15 +57,18 @@ aws-terraform-iac/
 ## 🚀 Hướng Dẫn Sử Dụng Sơ Bộ (Phase 2 Sẵn Sàng)
 
 ### 1. Khởi tạo S3 Remote State Bucket
-```bash
-cd bootstrap
-terraform init
-terraform apply
-```
+
+Dùng `bootstrap/` khi môi trường chưa có bucket. Với bucket Learner Lab đã được tạo ở Gate 1B.3, dùng [quy trình phục hồi bucket hiện có](bootstrap/existing-bucket/README.md). Từng bước Plan và Apply cần được nhóm review và phê duyệt riêng.
+
+> [!WARNING]
+> Không dùng `bootstrap/` hay saved Bootstrap Plan cũ với bucket đã phục hồi hoặc state của bucket đó. Recovery Root ghim Terraform CLI `1.16.6`.
 
 ### 2. Triển khai Hạ tầng AWS
+
+Chạy từ root repository sau khi nhóm duyệt việc khởi tạo remote backend và triển khai hạ tầng.
+
 ```bash
-cd ../terraform
+cd terraform
 cp terraform.tfvars.example terraform.tfvars
 # Điền IP cá nhân (my_ip_cidr) và mật khẩu RDS vào terraform.tfvars
 terraform init

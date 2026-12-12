@@ -13,12 +13,14 @@
 
 | Hạng mục S3 State Bucket | Cấu hình thực tế | Trạng thái AWS Runtime |
 |---|---|---|
-| **Tên Bucket S3** | `devops-lab-tfstate-us-east-1` | `NOT APPLIED` (Chờ chạy bootstrap apply tại Gate 1) |
-| **Khu vực (Region)** | `us-east-1` | `TBD — template kiểm chứng` |
-| **Versioning** | `Enabled` (bảo vệ lịch sử và rollback state) | `TBD — template kiểm chứng` |
-| **Mã hóa (SSE)** | `AES256` (SSE-S3, tối ưu chi phí) | `TBD — template kiểm chứng` |
-| **Public Access Block** | Chặn 100% Public Access (4/4 flags = true) | `TBD — template kiểm chứng` |
-| **State Locking** | S3 Native Locking (`use_lockfile = true`) | `TBD — template kiểm chứng` |
+| **Tên Bucket S3** | `devops-lab-tfstate-us-east-1` | Bucket đã tạo và có trong bootstrap state |
+| **Khu vực (Region)** | `us-east-1` | Đã xác minh trên AWS |
+| **Versioning** | `Enabled` (bảo vệ lịch sử và rollback state) | Chưa bật |
+| **Mã hóa (SSE)** | `AES256` (SSE-S3, tối ưu chi phí) | Đang có hiệu lực. Resource cấu hình chưa có trong state |
+| **Public Access Block** | Cả bốn cờ bảo vệ bật | Đang có hiệu lực. Resource cấu hình chưa có trong state |
+| **State Locking** | S3 Native Locking (`use_lockfile = true`) | Chưa xác minh hoạt động trên AWS |
+
+Gate 1B.3 dừng một phần do SCP của Learner Lab chặn API đọc Object Lock. [Cấu hình phục hồi](../../bootstrap/existing-bucket/README.md) giữ bucket hiện có và quản lý ba cấu hình riêng. Recovery Plan và Apply cần được duyệt riêng.
 
 ---
 

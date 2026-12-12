@@ -5,7 +5,7 @@
 > **Ngày lập:** 22/11/2026  
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0, Work Package P2-02  
 > **Trạng thái kiểm định Offline:** `PASS` (Cú pháp, Backend, Lockfile đạt chuẩn)  
-> **Trạng thái AWS Runtime:** `NOT APPLIED` (Chưa khởi tạo bucket trên AWS thực tế)  
+> **Trạng thái AWS Runtime:** `PARTIAL`. Bucket Learner Lab đã tồn tại. Versioning chưa bật. SSE-S3 và Public Access Block đã được kiểm tra bằng API đọc, hai resource cấu hình tương ứng chưa có trong state.
 
 ---
 
@@ -63,10 +63,6 @@ terraform {
 
 ## 4. Nguyên Tắc & Quy Trình Áp Dụng (Runbook Sắp Tới)
 
-1. Khi được phép từ nhóm và tài khoản Lab sẵn sàng, chạy khởi tạo S3 Bucket trước:
-   ```powershell
-   cd bootstrap
-   terraform apply
-   ```
-2. Sau khi bucket tồn tại, mới chuyển sang `terraform/` để chạy `terraform init` (chuyển từ local sang S3 remote backend).
-3. Tuyệt đối không chạy `terraform apply -lock=false`.
+1. `bootstrap/` dành cho môi trường chưa có bucket và đã được duyệt quy trình bootstrap.
+2. Với bucket Learner Lab đã tạo, review [cấu hình phục hồi bucket hiện có](../../bootstrap/existing-bucket/README.md). Recovery Plan dùng local bootstrap state gốc và phải giữ nguyên bucket.
+3. Sau khi nghiệm thu versioning, encryption và Public Access Block, review riêng việc khởi tạo S3 remote backend trong `terraform/`. Giữ state bootstrap ở local.
