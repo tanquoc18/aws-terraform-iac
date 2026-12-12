@@ -43,7 +43,7 @@ Với RDS đang tồn tại, xác minh `DBName` trên AWS, xác nhận database 
 | **EC2 K3s Worker** | `t3.large`, 30GB root gp3, Public IP egress | `TBD` | `[ ]` |
 | **EC2 hardening** | Cả ba EC2 có root EBS mã hóa và `http_tokens = "required"` | `TBD` | `[ ]` |
 | **IAM Instance Profile** | Cấu hình `LabInstanceProfile` trên cả ba EC2. Kết nối SSM cần kiểm chứng riêng theo ADR-07. | `TBD` | `[ ]` |
-| **RDS PostgreSQL 16** | `db.t3.micro`, 20GB gp3, PG `16.9`, `storage_encrypted = true`, `rds.force_ssl = 1`. Kiểm tra database đích `songs_db` và hành động replace nếu instance đã tồn tại. | `TBD` | `[ ]` |
+| **RDS PostgreSQL 16** | `db.t3.micro`, 20 GiB gp3, PG `16.16`, `storage_encrypted = true`, `rds.force_ssl = 1`. Kiểm tra database đích `songs_db` và hành động replace nếu instance đã tồn tại. | `TBD` | `[ ]` |
 | **RDS Private Isolation** | **`publicly_accessible = false`** | `TBD` | `[ ]` |
 | **RDS DB Subnet Group** | Bao phủ 2 AZ (`us-east-1a` và `us-east-1b`) | `TBD` | `[ ]` |
 | **Worker Inbound** | Không có ingress từ `0.0.0.0/0` và không mở dải NodePort | `TBD` | `[ ]` |

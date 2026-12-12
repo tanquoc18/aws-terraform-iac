@@ -58,7 +58,7 @@ aws-terraform-iac/
 │   │   ├── security/             # Security Group Chaining (ASCII descriptions, strict validation)
 │   │   ├── ec2-harbor/           # Harbor EC2 + 60GB EBS + EIP
 │   │   ├── ec2-k3s/              # K3s Server (t3.medium) + Worker (t3.large)
-│   │   └── rds/                  # RDS PostgreSQL 16.9 (db.t3.micro, force_ssl=1, private)
+│   │   └── rds/                  # RDS PostgreSQL 16.16 (db.t3.micro, force_ssl=1, private)
 ├── ansible/
 │   ├── requirements.yml          # Collections: ansible.posix, community.general
 │   ├── inventory/
@@ -182,7 +182,7 @@ worker_fixture : ok=7  changed=3  unreachable=0  failed=0  skipped=15
 
 ### Tác động dữ liệu và blockers
 
-- **Contract production.** Backend và Migration Job cùng dùng `songs_db`. IaC giữ PostgreSQL `16.9`, RDS private, `rds.force_ssl = 1` và TCP 5432 chỉ từ Worker SG. Endpoint, CA và hai role database chờ xác minh runtime.
+- **Contract production.** Backend và Migration Job cùng dùng `songs_db`. Gate 1A đã xác nhận offering và cập nhật pin PostgreSQL lên `16.16`. RDS vẫn dùng mạng private, `rds.force_ssl = 1` và TCP 5432 chỉ từ Worker SG. Endpoint, CA và hai role database chờ xác minh runtime.
 - **RDS hiện hữu.** Đổi `db_name` trên instance được quản lý khiến provider `6.73.0` đề xuất thay thế. Thiết lập Lab `skip_final_snapshot = true` có thể dẫn đến mất dữ liệu nếu thực hiện thay thế. Ở Gate 1, xác minh instance trước, đối chiếu Plan và dừng nếu có thay thế do chênh lệch tên DB. [Đánh giá bàn giao RDS](docs/phase2/09-rds-connection-handover.md)
 - **K3s runtime — NOT VERIFIED.** Chưa kiểm chứng rollout, restart và hội tụ trên cụm thật. Bảo trì node hiện hữu cần opt-in đúng host. Đổi danh tính node, vị trí dữ liệu hoặc tiếp nhận unit tùy biến cần kế hoạch migration riêng. [Runbook](docs/phase2/runbook.md)
 - Phiên này chỉ cập nhật local. Chưa chạy AWS apply/destroy, Ansible deployment, migration, commit, push hoặc merge.
