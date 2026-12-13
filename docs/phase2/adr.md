@@ -52,11 +52,14 @@
 ---
 
 ### [ADR-05] Terraform Remote State và Cơ Chế Khóa State (State Locking)
-* **Trạng thái:** `PENDING_REVIEW`
+* **Trạng thái:** Recovery Apply `PASS / ACCEPTED` theo TV2 tại checkpoint `1c98c679438873b12b8ee71da44a2bfe265602a4`. S3 backend và native locking đã được kiểm chứng trên AWS ngày 12/12/2026. Deferred verification của Gate 1B đã hoàn tất. Terraform đọc được 49 managed resources từ `infrastructure/terraform.tfstate` trên workspace `default`. Đã kiểm chứng version ID, SSE-S3 AES256, lineage, serial và lock tự giải phóng.
 * **Ngữ cảnh:** Terraform 1.11+ giới thiệu tính năng Native S3 State Locking (`use_lockfile = true`) thay thế bảng DynamoDB.
-* **Đề xuất:**
-  - Sử dụng module `bootstrap/` tạo S3 Bucket riêng biệt (`devops-lab-tfstate-us-east-1`): bật Versioning, mã hóa SSE-S3 (`AES256`), kích hoạt `block_public_access`.
+* **Quyết định:**
+  - Với môi trường chưa có bucket, dùng `bootstrap/` để tạo bucket state theo quy trình đã duyệt, với versioning, SSE-S3 (`AES256`) và Public Access Block.
   - Backend của `terraform/` kích hoạt `use_lockfile = true`, không cần tạo DynamoDB table, tiết kiệm tài nguyên và đơn giản hóa kiến trúc.
+* **Ngoại lệ Learner Lab:** Bucket `devops-lab-tfstate-us-east-1` tại `us-east-1` đã được tạo ở Gate 1B.3. SCP chặn quyền đọc Object Lock khi provider refresh resource bucket. `bootstrap/existing-bucket/` dùng Terraform `1.16.6`, AWS provider `6.73.0` và đúng bootstrap state local đã bảo toàn ngoài Git. Sau Recovery Apply được duyệt, `removed` với `destroy = false` chuyển vòng đời bucket cho nhóm vận hành và giữ nguyên bucket. Terraform tiếp tục quản lý versioning, SSE-S3 và Public Access Block qua Recovery Root. [Runbook Recovery](../../bootstrap/existing-bucket/README.md)
+* **Kiểm soát thực thi:** Không chạy lại `bootstrap/` hoặc saved Bootstrap Plan cũ với bucket và state thuộc Recovery. Không dùng `-lock=false`. TV2 review saved Recovery Plan trước khi nhóm duyệt Apply riêng. Gate 1B khởi tạo backend và kiểm chứng native locking sau khi bucket đạt yêu cầu bảo vệ và qua thời gian chờ versioning.
+* **Nghiệm thu Recovery Apply:** 1 Forget, 2 Import, 1 Create cấu hình versioning, 0 Update/Delete/Replace. Bucket hiện hữu giữ nguyên và `PutBucketVersioning` đã được kiểm chứng thực tế. Bootstrap local state có SHA-256 `41db387407889e49c7b510dab4bf83aea19aacb2e5db97d27be43a8ab80f52d0`. Giữ hai backup trước Recovery ngoài Git và dùng state riêng cho root `terraform/`.
 
 ---
 
@@ -74,9 +77,9 @@
 ### [ADR-07] Phương Thức Quản Trị và Đường Kết Nối Node (Chốt Phương Án Worker)
 * **Trạng thái:** `PROPOSED` (Đã chốt phương án kỹ thuật cho Worker, chờ TV2 review)
 * **Ngữ cảnh:** K3s Worker node nằm ở mạng chặn 100% inbound từ Internet (`0.0.0.0/0`), cần đường kết nối an toàn để Ansible cấu hình và quản trị viên debug.
-* **Quyết định đề xuất:** 
-  - **Đường quản trị chính (Ansible & SSH):** Sử dụng **SSH ProxyJump qua K3s Server Bastion**. K3s Server mở port 22 SSH cho `my_ip_cidr`; K3s Worker chỉ mở port 22 SSH nội bộ nhận từ Security Group của Server. Cấu hình Ansible dùng `ProxyJump=ubuntu@<SERVER_EIP>` và bật xác thực host key tin cậy (`StrictHostKeyChecking=accept-new`), không tắt host key checking.
-  - **Đường quản trị dự phòng (Out-of-Band):** Cấu hình `iam_instance_profile = "LabInstanceProfile"` trên ba EC2. AWS Systems Manager Session Manager ở trạng thái `NOT VERIFIED` đến khi xác nhận SSM Agent đã đăng ký, kết nối endpoint khả dụng và mở được phiên với quyền Lab thực tế.
+* **Quyết định vận hành đã kiểm chứng:**
+  - **Đường quản trị của controller (Ansible và SSH):** Dùng SSH qua AWS Systems Manager Session Manager. Trên cả ba EC2, `iam_instance_profile = "LabInstanceProfile"`. Ngày 12/12/2026, Gate 2 xác nhận ba SSM Agent Online (3.3.4793.0) và SSH qua `AWS-StartSSHSession` với profile `academy-lab`, key vockey và host key đã đối chiếu EC2 console. Inventory của controller dùng `ProxyCommand` SSM với `StrictHostKeyChecking=yes`. Ansible ping và become đạt.
+  - **Đường SSH qua K3s Server theo thiết kế:** Có thể dùng `ProxyJump=ubuntu@<SERVER_EIP>` khi IPv4 quản trị khớp `/32` đã duyệt và host key đã được xác minh. Server nhận SSH từ `my_ip_cidr`. Worker chỉ nhận SSH từ Security Group của Server. Gate 2 chọn SSM sau khi đường SSH trực tiếp timeout.
   - **Cam kết:** Tuyệt đối không mở port 22 của Worker ra Internet công cộng.
 
 ---

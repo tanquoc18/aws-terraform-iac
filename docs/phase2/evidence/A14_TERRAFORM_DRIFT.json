@@ -1,0 +1,178 @@
+{
+  "plan_started_ict": "2026-12-13T16:23:41.4048234+07:00",
+  "observed_drift": [
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.ec2_harbor.aws_eip.harbor",
+      "changed_attribute_names": [
+        "association_id",
+        "instance",
+        "network_interface",
+        "private_dns",
+        "private_ip"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.ec2_harbor.aws_instance.harbor",
+      "changed_attribute_names": [
+        "ebs_block_device",
+        "public_dns",
+        "public_ip"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.ec2_k3s.aws_eip.k3s_server",
+      "changed_attribute_names": [
+        "association_id",
+        "instance",
+        "network_interface",
+        "private_dns",
+        "private_ip"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.ec2_k3s.aws_instance.k3s_server",
+      "changed_attribute_names": [
+        "public_dns",
+        "public_ip"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.ec2_k3s.aws_instance.k3s_worker",
+      "changed_attribute_names": [
+        "public_dns",
+        "public_ip"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.rds.aws_db_instance.postgres",
+      "changed_attribute_names": [
+        "domain_dns_ips",
+        "enabled_cloudwatch_logs_exports"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.rds.aws_db_parameter_group.rds",
+      "changed_attribute_names": [
+        "parameter"
+      ],
+      "changed_parameter_names": [
+        "rds.force_ssl"
+      ],
+      "rds_force_ssl": {
+        "before": {
+          "apply_method": "immediate",
+          "value": "1"
+        },
+        "after": {
+          "apply_method": "pending-reboot",
+          "value": "1"
+        }
+      }
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.security.aws_security_group.harbor",
+      "changed_attribute_names": [
+        "egress",
+        "ingress"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.security.aws_security_group.k3s_server",
+      "changed_attribute_names": [
+        "egress",
+        "ingress"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.security.aws_security_group.k3s_worker",
+      "changed_attribute_names": [
+        "egress",
+        "ingress"
+      ]
+    },
+    {
+      "actions": [
+        "update"
+      ],
+      "address": "module.security.aws_security_group.rds",
+      "changed_attribute_names": [
+        "ingress"
+      ]
+    }
+  ],
+  "terraform": "1.16.6",
+  "state_before": {
+    "Encryption": "AES256",
+    "Length": 107785
+  },
+  "proposed_actions": [
+    {
+      "actions": [
+        "update"
+      ],
+      "replace_paths": [],
+      "address": "module.rds.aws_db_parameter_group.rds",
+      "changed_attribute_names": [
+        "parameter"
+      ],
+      "changed_parameter_names": [
+        "rds.force_ssl"
+      ],
+      "rds_force_ssl": {
+        "before": {
+          "apply_method": "pending-reboot",
+          "value": "1"
+        },
+        "after": {
+          "apply_method": "immediate",
+          "value": "1"
+        }
+      }
+    }
+  ],
+  "plan_sha256": "298e418dab810e1dfe1a7670e4185543aa79ced1f3fdb31000902db60f8303ba",
+  "summary": [
+    "Plan: 0 to add, 1 to change, 0 to destroy."
+  ],
+  "plan_exit_code": 2,
+  "command": "terraform plan -input=false -detailed-exitcode -no-color -lock-timeout=20s -var-file=<protected> -out=<protected>",
+  "state_after": {
+    "Encryption": "AES256",
+    "Length": 107785
+  },
+  "plan_ended_ict": "2026-12-13T16:24:07.5958713+07:00",
+  "workspace": "default",
+  "lock_absent_after": true,
+  "state_version_unchanged": true,
+  "terraform_show_json_exit_code": 0
+}

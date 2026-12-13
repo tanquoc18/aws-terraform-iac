@@ -2,6 +2,8 @@
 # Mục đích: Tạo S3 Bucket lưu Terraform Remote State (chạy 1 lần duy nhất)
 # Chạy trước khi init terraform/ chính
 # KHÔNG dùng remote backend ở đây (chicken-and-egg problem)
+# Không dùng root này với bucket Learner Lab đã chuyển sang Recovery hoặc state của bucket đó.
+# Dùng bootstrap/existing-bucket/ để quản lý các cấu hình của bucket hiện hữu.
 
 terraform {
   required_version = ">= 1.11.0"

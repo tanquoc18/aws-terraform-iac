@@ -1,0 +1,28 @@
+{
+  "observed_at_ict": "2026-12-13T16:28:51.953656+07:00",
+  "nodes": [
+    {
+      "name": "k3s-server",
+      "ready": true
+    },
+    {
+      "name": "k3s-worker",
+      "ready": true
+    }
+  ],
+  "traefik_ingress": [
+    {
+      "ip": "10.0.1.252",
+      "ipMode": "VIP"
+    }
+  ],
+  "traefik_service_lb_nodes": [
+    "k3s-server"
+  ],
+  "api_pod": {
+    "name": "song-api-996cfffc5-pqjcx",
+    "uid": "bf371b72-abf8-4251-a641-36fc412993fc",
+    "node": "k3s-worker",
+    "ready": true
+  }
+}

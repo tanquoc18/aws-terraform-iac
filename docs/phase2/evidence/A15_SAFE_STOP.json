@@ -1,0 +1,260 @@
+{
+  "started_ict": "2026-12-13T16:30:19.910984+07:00",
+  "budget_status_user_reported": "Used $1.30 of $50",
+  "lab_time_user_reported": "about 3 hours before Safe-Stop",
+  "region": "us-east-1",
+  "commands": [
+    {
+      "command": "sts get-caller-identity",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:22.279069+07:00"
+    },
+    {
+      "command": "s3api head-object",
+      "exit": 254,
+      "time_ict": "2026-12-13T16:30:24.051046+07:00",
+      "aws_error_code": "404"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:26.058547+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:28.210052+07:00"
+    },
+    {
+      "command": "ec2 stop-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:30.542680+07:00"
+    },
+    {
+      "command": "rds stop-db-instance",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:32.512610+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:34.363305+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:36.381336+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:30:58.377951+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:31:00.198586+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:31:22.330141+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:31:24.291491+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:31:46.719779+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:31:48.762536+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:32:10.841624+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:32:13.100596+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:32:35.225349+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:32:37.199364+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:32:59.494664+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:33:01.795308+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:33:24.004914+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:33:26.106312+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:33:48.202514+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:33:50.245529+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:34:12.455984+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:34:14.548115+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:34:37.100142+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:34:39.171206+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:35:01.306338+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:35:03.297355+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:35:25.934050+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:35:28.537174+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:35:50.481866+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:35:52.306987+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:36:14.246032+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:36:16.070041+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:36:38.024940+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:36:39.861034+07:00"
+    },
+    {
+      "command": "ec2 describe-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:37:01.688259+07:00"
+    },
+    {
+      "command": "rds describe-db-instances",
+      "exit": 0,
+      "time_ict": "2026-12-13T16:37:03.473849+07:00"
+    }
+  ],
+  "account_masked": "********8370",
+  "terraform_lock_absent_before_stop": true,
+  "before": {
+    "ec2": {
+      "devops-2tier-k3s-server": "running",
+      "devops-2tier-k3s-worker": "running",
+      "devops-2tier-harbor": "running"
+    },
+    "rds": {
+      "id": "devops-2tier-rds",
+      "state": "available",
+      "automatic_restart_time": null
+    }
+  },
+  "ec2_stop_response": [
+    {
+      "name": "devops-2tier-harbor",
+      "previous": "running",
+      "current": "stopping"
+    },
+    {
+      "name": "devops-2tier-k3s-worker",
+      "previous": "running",
+      "current": "stopping"
+    },
+    {
+      "name": "devops-2tier-k3s-server",
+      "previous": "running",
+      "current": "stopping"
+    }
+  ],
+  "rds_stop_response": {
+    "id": "devops-2tier-rds",
+    "state": "stopping",
+    "automatic_restart_time": null
+  },
+  "after": {
+    "ec2": {
+      "devops-2tier-k3s-server": "stopped",
+      "devops-2tier-k3s-worker": "stopped",
+      "devops-2tier-harbor": "stopped"
+    },
+    "rds": {
+      "id": "devops-2tier-rds",
+      "state": "stopped",
+      "automatic_restart_time": "2026-12-20T09:36:53.077000+00:00"
+    },
+    "observed_at_ict": "2026-12-13T16:37:03.473849+07:00"
+  },
+  "result": "PASS",
+  "automatic_restart_time_ict": "2026-12-20T16:36:53.077000+07:00"
+}

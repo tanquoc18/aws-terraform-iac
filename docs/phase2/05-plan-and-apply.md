@@ -5,7 +5,7 @@
 > **Người review & chấp thuận:** Thành viên 2 (Application & DevSecOps Engineer)  
 > **Ngày lập:** 22/11/2026  
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0, Work Package P2-05 (Gate 1)  
-> **Trạng thái:** `PENDING_REVIEW` (Chờ 2 thành viên review bản Plan trước khi Apply)  
+> **Trạng thái:** Gate 1C Infrastructure Apply `PASS`. Hậu kiểm AWS và remote state đã hoàn tất.
 
 ---
 
@@ -13,12 +13,14 @@
 
 | Hạng mục S3 State Bucket | Cấu hình thực tế | Trạng thái AWS Runtime |
 |---|---|---|
-| **Tên Bucket S3** | `devops-lab-tfstate-us-east-1` | `NOT APPLIED` (Chờ chạy bootstrap apply tại Gate 1) |
-| **Khu vực (Region)** | `us-east-1` | `TBD — template kiểm chứng` |
-| **Versioning** | `Enabled` (bảo vệ lịch sử và rollback state) | `TBD — template kiểm chứng` |
-| **Mã hóa (SSE)** | `AES256` (SSE-S3, tối ưu chi phí) | `TBD — template kiểm chứng` |
-| **Public Access Block** | Chặn 100% Public Access (4/4 flags = true) | `TBD — template kiểm chứng` |
-| **State Locking** | S3 Native Locking (`use_lockfile = true`) | `TBD — template kiểm chứng` |
+| **Tên Bucket S3** | `devops-lab-tfstate-us-east-1` | Bucket hiện hữu do nhóm vận hành quản lý vòng đời |
+| **Khu vực (Region)** | `us-east-1` | Đã xác minh trên AWS |
+| **Versioning** | `Enabled` (bảo vệ lịch sử và rollback state) | Đã xác minh `Enabled`; `PutBucketVersioning` thành công |
+| **Mã hóa (SSE)** | `AES256` (SSE-S3, tối ưu chi phí) | Đã import và xác minh `AES256`, `BucketKeyEnabled=false`, chặn `SSE-C` |
+| **Public Access Block** | Cả bốn cờ bảo vệ bật | Đã import và xác minh cả bốn cờ |
+| **State Locking** | S3 Native Locking (`use_lockfile = true`) | Phiên thứ nhất giữ khóa, phiên thứ hai bị chặn, Terraform tự giải phóng khóa |
+
+Gate 1B.3-R1 Recovery Apply `PASS / ACCEPTED`: 1 Forget, 2 Import, 1 Create, 0 Update/Delete/Replace. SCP vẫn chặn API đọc Object Lock trên luồng bucket cũ. [Cấu hình phục hồi](../../bootstrap/existing-bucket/README.md) quản lý ba cấu hình riêng, còn nhóm vận hành chịu trách nhiệm vòng đời bucket. Bootstrap state local và hai backup trước Recovery giữ ngoài Git. Gate 1B đã xác minh S3 backend trên workspace `default` và native locking thực tế. Terraform tạo `.tflock`, phiên thứ hai bị chặn, và Terraform tự giải phóng khóa. State key `infrastructure/terraform.tfstate` chưa có object. Kiểm chứng đọc/ghi, version ID, mã hóa và tính toàn vẹn của object state được hoãn đến khi Terraform ghi state thật. Infrastructure Apply cần được duyệt riêng.
 
 ---
 
@@ -26,8 +28,10 @@
 
 > [!IMPORTANT]
 > **Cam kết an toàn Gate 1:** Không chạy `terraform apply` cho đến khi toàn bộ các tiêu chí trong bảng dưới đây được cả 2 thành viên đối chiếu và ký nhận `APPROVED`.
+>
+> Không dùng `-lock=false` khi chạy Terraform, kể cả Recovery Plan. Giữ khóa mặc định và dừng để xác minh nếu state đang bị khóa.
 
-Chưa có Plan thực tế. Sau khi chạy `terraform plan` trong phiên Lab đã duyệt, lưu output đã che dữ liệu nhạy cảm và điền kết quả từ Plan, gồm cả hành động thay thế tài nguyên nếu có.
+Gate 1C Infrastructure Apply đã hoàn tất với 49 Create, 0 Update, 0 Delete. Hậu kiểm AWS đạt. Deferred verification của Gate 1B đã hoàn tất. Terraform đọc được 49 managed resources từ `infrastructure/terraform.tfstate` trên workspace `default`. Đã kiểm chứng version ID, SSE-S3 AES256, lineage, serial và lock tự giải phóng. Xem `GATE1C_INFRASTRUCTURE_APPLY_REPORT.md`.
 
 Với RDS đang tồn tại, xác minh `DBName` trên AWS, xác nhận database đích qua PostgreSQL và đánh giá tác động lên dữ liệu trước khi thực hiện thay đổi. `songs_db` là mặc định khi tạo mới. Dừng nếu Plan yêu cầu thay thế RDS để đổi `db_name`, vì cấu hình Lab hiện bỏ qua final snapshot. [Đánh giá và contract RDS](09-rds-connection-handover.md)
 
@@ -53,21 +57,14 @@ Với RDS đang tồn tại, xác minh `DBName` trên AWS, xác nhận database 
 
 ---
 
-## 3. Nhật Ký Thực Thi `terraform apply` (Template Ghi Nhận Khi Được Phê Duyệt Gate 1)
+## 3. Nhật ký Infrastructure Apply
 
-> [!NOTE]
-> **Quy định minh bạch trạng thái:** Mục này là **Template biểu mẫu** dành cho quá trình triển khai thực tế trên AWS. Hiện tại chưa chạy apply trên AWS, toàn bộ các giá trị runtime được đánh dấu `NOT APPLIED` / `TBD` để phân biệt rõ giữa "Cấu hình đã khai báo trong Code" và "Bằng chứng đã kiểm chứng trên Runtime".
-
-- **Trạng thái thực thi:** `NOT APPLIED` (Chưa được phép chạy apply trên AWS)
-- **Thời gian Apply:** `TBD — Sau khi có chữ ký phê duyệt Gate 1`
-- **Người thực thi:** Thành viên 1
-- **Exit Code:** `TBD (Chưa thực thi)`
-- **Tóm tắt tài nguyên sau Apply (Biểu mẫu điền sau khi apply thật):**
-  + **Harbor Instance ID / EIP:** `TBD (i-xxxxxxx / x.x.x.x)`
-  + **Harbor Dedicated EBS Volume ID:** `TBD (vol-xxxxxxx)`
-  + **K3s Server Instance ID / EIP:** `TBD (i-xxxxxxx / x.x.x.x)`
-  + **K3s Worker Instance ID / Public IP:** `TBD (i-xxxxxxx / x.x.x.x)`
-  + **RDS Endpoint (Sanitized):** `TBD (devops-2tier-rds.xxxxxx.us-east-1.rds.amazonaws.com:5432)`
+- **Trạng thái** `PASS`
+- **Thời gian** 13:46:34 đến 13:53:14 ngày 12/12/2026, giờ Việt Nam.
+- **Exit code** `0`
+- Gate 1C Infrastructure Apply đã hoàn tất với 49 Create, 0 Update, 0 Delete. Hậu kiểm AWS đạt. Deferred verification của Gate 1B đã hoàn tất. Terraform đọc được 49 managed resources từ `infrastructure/terraform.tfstate` trên workspace `default`. Đã kiểm chứng version ID, SSE-S3 AES256, lineage, serial và lock tự giải phóng.
+- Inventory sinh từ Terraform outputs được lưu ngoài Git. Syntax-check offline đã đạt với collection hiện có. Trước deployment cần cung cấp khóa vockey ở controller, khớp collection pin và chuẩn bị bí mật Harbor qua Vault.
+- Bằng chứng chi tiết trong `GATE1C_INFRASTRUCTURE_APPLY_REPORT.md`.
 
 ---
 
@@ -91,5 +88,5 @@ aws ec2 describe-addresses --filters "Name=tag:Project,Values=devops-2tier" --qu
 
 ## 5. Kết Luận Gate 1
 
-- Trạng thái: **`PENDING_APPROVAL`**
-- Chữ ký xác nhận Review Plan của TV2: `[ ] Đã đồng ý cho phép Apply`
+- Gate 1C Infrastructure Apply **`PASS`**.
+- TV2 đã nghiệm thu saved Plan. Người dùng đã phê duyệt đúng SHA-256 trong báo cáo.

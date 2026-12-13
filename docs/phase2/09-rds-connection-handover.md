@@ -55,3 +55,11 @@ Audit dùng các lệnh kiểm tra read-only. Không có thao tác apply, destro
 | Vị trí workload | Cả hai workload chạy trên Worker đã duyệt và kết nối riêng qua TCP 5432. |
 
 `appuser` trong Terraform là giá trị mặc định cho **RDS master username**. Khai báo đó không xác nhận hai role workload. Tên đăng nhập thực tế, grants và quyền hiệu lực của từng role vẫn cần bằng chứng read-only từ catalog PostgreSQL. Giá trị Secret và DSN đầy đủ được cấp qua kênh quản lý secret của nhóm, bên ngoài báo cáo.
+
+## Cập nhật Gate 2 (12/12/2026)
+
+AWS hiện xác nhận RDS private, PostgreSQL 16.16, database khởi tạo `songs_db`, TCP 5432 và CA `rds-ca-rsa2048-g1`. Gate 1C xác nhận `rds.force_ssl=1` ở trạng thái `in-sync`. Gate 2 kết nối TCP 5432 từ Worker thành công. Server và Harbor timeout theo chính sách SG. Handoff dùng hostname RDS thật, bundle chính thức us-east-1 và kiểm tra hostname TLS. Trạng thái role Migrator/Application và xác thực SQL bằng driver vẫn chờ kiểm tra ứng dụng. Kết quả audit ngày 06/12 phía trên là mốc lịch sử. Xem `GATE2_PLATFORM_DEPLOYMENT_REPORT.md`.
+
+## Bàn giao tài khoản runtime TV2 (13/12/2026)
+
+PostgreSQL 16.16 private, database `songs_db`, port 5432. Hai role `songs_migrator` và `songs_app` đăng nhập thành công từ đường Worker với TLS `verify-full`. AWS xác nhận `rds.force_ssl=1` và trạng thái `in-sync`. Migrator đã thử CREATE/ALTER trong giao dịch rollback. Role Application có CONNECT/USAGE và chưa có CRUD trên bảng thật vì Migration Job chưa tạo `public.song` và `public.alembic_version`. Trước rollout, chạy `rds-post-migration-grants.sql` bằng Migrator sau Job, rồi dùng Application kiểm tra schema. Script chỉ cấp CRUD trên `public.song`, USAGE cho sequence của ID và SELECT trên ledger Alembic. Secret runtime và CA ConfigMap đã chuẩn bị trong namespace. Xem `TV1_RUNTIME_HANDOFF_FOR_TV2.md`.

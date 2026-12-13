@@ -1,0 +1,10 @@
+{
+  "observed_at_ict": "2026-12-13T16:29:23.436028+07:00",
+  "host": "hub.54.156.15.26.nip.io",
+  "project": "lab",
+  "repository": "song-management",
+  "digest": "sha256:cdb942e51c8e2aa6504035306078adcb5b34060c9ca5f3a848f9d1dd6a5cf5e7",
+  "tls_hostname_verified": true,
+  "project_status": 200,
+  "artifact_status": 200
+}
