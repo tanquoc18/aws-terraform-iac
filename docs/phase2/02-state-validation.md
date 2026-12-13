@@ -5,7 +5,7 @@
 > **Ngày lập:** 22/11/2026  
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0, Work Package P2-02  
 > **Trạng thái kiểm định Offline:** `PASS` (Cú pháp, Backend, Lockfile đạt chuẩn)  
-> **Trạng thái AWS Runtime:** `PARTIAL`. Bucket Learner Lab đã tồn tại. Versioning chưa bật. SSE-S3 và Public Access Block đã được kiểm tra bằng API đọc, hai resource cấu hình tương ứng chưa có trong state.
+> **Trạng thái AWS Runtime:** Recovery Apply `PASS / ACCEPTED`. Bucket Learner Lab giữ nguyên. Versioning `Enabled`, SSE-S3 `AES256` với chặn `SSE-C`, và bốn cờ Public Access Block đã được xác minh. S3 backend và native locking đã được kiểm chứng thực tế. Deferred verification của Gate 1B đã hoàn tất. Terraform đọc được 49 managed resources từ `infrastructure/terraform.tfstate` trên workspace `default`. Đã kiểm chứng version ID, SSE-S3 AES256, lineage, serial và lock tự giải phóng.
 
 ---
 
@@ -43,7 +43,7 @@ terraform {
 
 ## 2. Ghim Phiên Bản Công Cụ & Provider Lockfile
 
-- **Terraform Core:** `>= 1.11.0` (Hiện kiểm định tại v1.17.0).
+- **Terraform Core:** `>= 1.11.0` (Gate 1B runtime dùng Terraform `1.16.6`).
 - **AWS Provider:** Ghim `>= 5.30.0` trong `versions.tf`.
 - **Lockfile `.terraform.lock.hcl`:** Đã khởi tạo và ghim chính xác `hashicorp/aws v6.73.0` cho cả thư mục `terraform/` và `bootstrap/`.
 
@@ -65,4 +65,9 @@ terraform {
 
 1. `bootstrap/` dành cho môi trường chưa có bucket và đã được duyệt quy trình bootstrap.
 2. Với bucket Learner Lab đã tạo, review [cấu hình phục hồi bucket hiện có](../../bootstrap/existing-bucket/README.md). Recovery Plan dùng local bootstrap state gốc và phải giữ nguyên bucket.
-3. Sau khi nghiệm thu versioning, encryption và Public Access Block, review riêng việc khởi tạo S3 remote backend trong `terraform/`. Giữ state bootstrap ở local.
+3. S3 remote backend đã khởi tạo từ `terraform/` sau khi xác minh cài đặt bảo vệ và hết khoảng chờ versioning. Giữ state bootstrap ở local.
+4. Không chạy Terraform với `-lock=false`. Nếu không lấy được khóa state, dừng để xác minh tiến trình đang giữ khóa.
+
+**Bằng chứng Recovery:** 1 Forget, 2 Import, 1 Create, 0 Update/Delete/Replace. Quyền `PutBucketVersioning` đã được kiểm chứng thực tế. State bootstrap sau Apply có SHA-256 `41db387407889e49c7b510dab4bf83aea19aacb2e5db97d27be43a8ab80f52d0`. Hai backup trước Recovery giữ ngoài Git. Root `terraform/` có state riêng và không migrate bootstrap state lên S3.
+
+**Bằng chứng Gate 1B (12/12/2026).** Gate 1B đã xác minh S3 backend trên workspace `default` và native locking thực tế. Terraform tạo `.tflock`, phiên thứ hai bị chặn, và Terraform tự giải phóng khóa. Deferred verification của Gate 1B đã hoàn tất. Terraform đọc được 49 managed resources từ `infrastructure/terraform.tfstate` trên workspace `default`. Đã kiểm chứng version ID, SSE-S3 AES256, lineage, serial và lock tự giải phóng. Xem `GATE1C_INFRASTRUCTURE_APPLY_REPORT.md`.

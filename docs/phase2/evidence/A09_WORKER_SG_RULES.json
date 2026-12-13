@@ -1,0 +1,70 @@
+{
+  "exit_code": 0,
+  "rules": [
+    {
+      "Rule": "sgr-03597b2f4c4574ae7",
+      "Group": "sg-0add87c5321e0c95f",
+      "IsEgress": false,
+      "Protocol": "tcp",
+      "FromPort": 22,
+      "ToPort": 22,
+      "CidrIpv4": null,
+      "CidrIpv6": null,
+      "ReferencedGroup": "sg-07f114b11a8152eb0",
+      "PrefixListId": null
+    },
+    {
+      "Rule": "sgr-0dadac8eb092e02b4",
+      "Group": "sg-0add87c5321e0c95f",
+      "IsEgress": true,
+      "Protocol": "-1",
+      "FromPort": -1,
+      "ToPort": -1,
+      "CidrIpv4": "0.0.0.0/0",
+      "CidrIpv6": null,
+      "ReferencedGroup": null,
+      "PrefixListId": null
+    },
+    {
+      "Rule": "sgr-0287f58c254e8df0e",
+      "Group": "sg-0add87c5321e0c95f",
+      "IsEgress": false,
+      "Protocol": "tcp",
+      "FromPort": 10250,
+      "ToPort": 10250,
+      "CidrIpv4": null,
+      "CidrIpv6": null,
+      "ReferencedGroup": "sg-07f114b11a8152eb0",
+      "PrefixListId": null
+    },
+    {
+      "Rule": "sgr-01c36e3beeb78581c",
+      "Group": "sg-0add87c5321e0c95f",
+      "IsEgress": false,
+      "Protocol": "udp",
+      "FromPort": 8472,
+      "ToPort": 8472,
+      "CidrIpv4": null,
+      "CidrIpv6": null,
+      "ReferencedGroup": "sg-07f114b11a8152eb0",
+      "PrefixListId": null
+    },
+    {
+      "Rule": "sgr-0a76199636512d458",
+      "Group": "sg-0add87c5321e0c95f",
+      "IsEgress": false,
+      "Protocol": "tcp",
+      "FromPort": 9100,
+      "ToPort": 9100,
+      "CidrIpv4": null,
+      "CidrIpv6": null,
+      "ReferencedGroup": "sg-0add87c5321e0c95f",
+      "PrefixListId": null
+    }
+  ],
+  "region": "us-east-1",
+  "observed_at_ict": "2026-12-13T16:23:36.4710788+07:00",
+  "worker": "devops-2tier-k3s-worker",
+  "inbound_only_from_security_groups": true,
+  "group": "sg-0add87c5321e0c95f"
+}

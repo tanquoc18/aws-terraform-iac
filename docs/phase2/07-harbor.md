@@ -4,7 +4,7 @@
 > **Thực hiện:** Thành viên 1 (Cloud Infrastructure & Platform Engineer)  
 > **Ngày lập:** 22/11/2026 (Cập nhật đối chiếu review: 23/11/2026)  
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0, Work Package P2-07  
-> **Trạng thái:** `CODE_IMPLEMENTED_AND_VALIDATED` (Sẵn sàng triển khai khi Gate 1 được duyệt)  
+> **Trạng thái:** `PASS_RUNTIME` ngày 12/12/2026. DNS, HTTPS, private CA, Harbor health và EBS được kiểm chứng. Registry smoke PASS.
 
 ---
 
@@ -85,3 +85,12 @@ Sau khi reboot EC2 Harbor ở Gate 2, chạy `findmnt --mountpoint /data -o SOUR
    docker push hub.<HARBOR_EIP>.nip.io/<project>/song-management:$SOURCE_SHA
    docker buildx imagetools inspect hub.<HARBOR_EIP>.nip.io/<project>/song-management:$SOURCE_SHA
    ```
+
+
+## Kiểm chứng runtime Gate 2
+
+Harbor v2.15.5 đã chạy với cấu hình jobservice, notification và log bắt buộc. Harbor prepare parser đã đọc được bản render với mật khẩu giả trước khi chạy lại. TLS SAN, CA, health API, registry bind trên EBS gp3 60 GiB và Node Exporter 1.13.1 đã đối chiếu. CA công khai để bàn giao lưu ngoài Git. Chi tiết trong `GATE2_PLATFORM_DEPLOYMENT_REPORT.md`.
+
+## Bàn giao runtime TV2 (13/12/2026)
+
+Harbor HTTPS đã được khôi phục trong phiên Lab mới bằng thao tác khởi động các container hiện hữu sau phê duyệt. Health dùng private CA đã bàn giao ở Gate 2. Project `lab` có hai robot riêng, quyền pull/push và pull-only. TV1 đã xác minh token thực và tạo `harbor-pull` trong namespace `song-management`. Bản Vault của robot Push lưu trong controller WSL để chuyển qua kênh bảo mật. Xem `TV1_RUNTIME_HANDOFF_FOR_TV2.md`.

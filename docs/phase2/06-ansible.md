@@ -4,7 +4,7 @@
 > **Thực hiện:** Thành viên 1 (Cloud Infrastructure & Platform Engineer)  
 > **Ngày lập:** 22/11/2026  
 > **Tài liệu tham chiếu:** `PHASE2.md` v1.0, Work Package P2-06  
-> **Trạng thái:** `READY_FOR_EXECUTION`  
+> **Trạng thái:** Gate 2 `PASS` ngày 12/12/2026. Ansible quản trị cả ba EC2 qua SSH trên AWS Session Manager với host key nghiêm ngặt. Harbor v2.15.5 phục vụ HTTPS với private CA. Hai node K3s v1.35.10+k3s1 Ready. Registry smoke PASS, idempotency PASS, Worker → RDS TCP/5432 đã xác minh. Xem `GATE2_PLATFORM_DEPLOYMENT_REPORT.md`.
 
 ---
 
@@ -68,3 +68,8 @@ ansible-playbook -i inventory/hosts.ini playbooks/01-site.yml
 > [!NOTE]
 > **Giới hạn và phạm vi kiểm tra `--check` (dry-run):**
 > `--check --diff` mô phỏng các thay đổi tĩnh như fstab, cấu hình module kernel, thư mục cấu hình K3s và mục DNS nội bộ trong `/etc/hosts`. Các bước apt, nạp module và sysctl, Docker, EBS/Harbor, CA, installer, health check, token/kubeconfig K3s và Node Exporter chạy ở chế độ thực thi. Dry-run bỏ qua các bước này để hoạt động trên máy mới chưa có dịch vụ hoặc artifact. Kiểm chứng kết nối, hội tụ và kết quả runtime cần chạy riêng trên hạ tầng đã được duyệt.
+
+
+## Kiểm chứng runtime Gate 2 (12/12/2026)
+
+WSL dùng AWS CLI và Session Manager plugin đã xác minh chữ ký. Controller dùng inventory thật, key vockey, known_hosts đã đối chiếu EC2 Console và `AWS-StartSSHSession`. Ansible ping và become đạt trên ba node. Transport SSM dùng cho cả Harbor, Server và Worker theo ADR-07. Đường SSH Worker nội bộ chỉ nhận qua Server theo thiết kế. Lần chạy lại playbook PASS.

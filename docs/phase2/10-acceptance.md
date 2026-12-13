@@ -14,6 +14,8 @@
 
 ## 1. Bảng Trạng Thái Checklist A01 – A15
 
+[Biên bản Closeout ngày 13/12/2026](../../REPORT_PHASE2_ACCEPTANCE.md) ghi bằng chứng nghiệm thu hiện tại, trạng thái A14 và phần ký của hai thành viên. Bảng dưới đây giữ các tiêu chí được lập trước triển khai.
+
 | ID | Tiêu chí nghiệm thu | Bằng chứng tối thiểu theo thiết kế | Chủ trì | Trạng thái hiện tại |
 |---|---|---|---|---|
 | **A01** | `bootstrap` và Terraform root `fmt/validate` PASS | Lệnh `terraform fmt -check` mã 0, `terraform validate` trả về `Success! The configuration is valid.` | TV1 | `CODE_READY` |

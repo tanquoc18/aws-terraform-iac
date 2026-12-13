@@ -236,6 +236,22 @@
           ignore_unfixed: false
           skip_update: false
           offline_scan: false
+        jobservice:
+          max_job_workers: 10
+          job_loggers:
+            - STD_OUTPUT
+            - FILE
+          logger_sweeper_duration: 1
+        notification:
+          webhook_job_max_retry: 3
+          webhook_job_http_client_timeout: 3
+        log:
+          level: info
+          local:
+            rotate_count: 50
+            rotate_size: 200M
+            location: /var/log/harbor
+        _version: 2.15.0
       mode: '0600'
     no_log: true
     diff: false
@@ -257,12 +273,14 @@
     args:
       chdir: /opt/harbor
     when: (harbor_running.stdout == "") or harbor_config.changed
+    no_log: true
 
   - name: Execute Harbor install script with Trivy
     ansible.builtin.command: ./install.sh --with-trivy
     args:
       chdir: /opt/harbor
     when: (harbor_running.stdout == "") or harbor_config.changed
+    no_log: true
 
   - name: Verify Harbor health API ping endpoint with TLS verification enabled
     ansible.builtin.uri:
